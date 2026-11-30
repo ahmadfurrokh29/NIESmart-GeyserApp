@@ -1,9 +1,12 @@
 import {
     createUserWithEmailAndPassword,
+    EmailAuthProvider,
     signOut as firebaseSignOut,
     onAuthStateChanged,
+    reauthenticateWithCredential,
     sendPasswordResetEmail,
     signInWithEmailAndPassword,
+    updatePassword,
     updateProfile
 } from 'firebase/auth';
 import {
@@ -15,6 +18,7 @@ import {
 } from 'firebase/database';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { stopLocalScheduler } from '../services/localScheduler';
+import { stopUsageTracker } from '../services/usageTracker';
 import { scheduleService } from '../services/scheduleService';
 import { auth, database } from '../config/firebase';
 
@@ -33,6 +37,10 @@ interface AuthContextType {
   signup: (email: string, password: string, displayName?: string, phone?: string) => Promise<void>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  /** Save a new display name (Firebase Auth profile + users/{uid}). */
+  updateDisplayName: (displayName: string) => Promise<void>;
+  /** Check the current password with Firebase, then set the new one. */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -264,6 +272,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       // Remove this user's schedules saved on the phone (privacy).
       await stopLocalScheduler();
+      stopUsageTracker();
       await scheduleService.clearLocalData();
 
       // Sign out from Firebase
@@ -292,6 +301,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await sendPasswordResetEmail(auth, email);
   };
 
+  const updateDisplayName = async (displayName: string): Promise<void> => {
+    const firebaseUser = auth.currentUser;
+    if (!firebaseUser) throw new Error('You are signed out. Please log in again.');
+    const name = displayName.trim();
+    // users/{uid} is what the app shows; the listener above refreshes `user`.
+    await update(ref(database, `users/${firebaseUser.uid}`), { displayName: name });
+    await updateProfile(firebaseUser, { displayName: name });
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string): Promise<void> => {
+    const firebaseUser = auth.currentUser;
+    if (!firebaseUser?.email) throw new Error('You are signed out. Please log in again.');
+    try {
+      // Firebase asks for a fresh login before a password change.
+      const credential = EmailAuthProvider.credential(firebaseUser.email, currentPassword);
+      await reauthenticateWithCredential(firebaseUser, credential);
+      await updatePassword(firebaseUser, newPassword);
+    } catch (error: any) {
+      const code = error?.code;
+      if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+        throw new Error('Current password is incorrect.');
+      }
+      if (code === 'auth/weak-password') throw new Error('New password is too weak. Use at least 6 characters.');
+      if (code === 'auth/too-many-requests') throw new Error('Too many attempts. Please try again later.');
+      if (code === 'auth/network-request-failed') throw new Error('No internet connection. Please try again.');
+      console.error('AuthContext - Change password error:', error);
+      throw new Error('Could not change the password. Please try again.');
+    }
+  };
+
   const value: AuthContextType = {
     user,
     loading,
@@ -299,6 +338,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signup,
     logout,
     resetPassword,
+    updateDisplayName,
+    changePassword,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

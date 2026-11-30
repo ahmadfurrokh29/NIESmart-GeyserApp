@@ -2,7 +2,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-    Alert,
+    KeyboardAvoidingView,
+    Platform,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -11,12 +12,17 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CustomAlert, showError, showSuccess } from '../../components/CustomAlert';
 import { DarkCard } from '../../components/DarkCard';
 import { GradientButton } from '../../components/GradientButton';
 import { gradients, theme } from '../../constants/theme';
+import { useAuth } from '../../contexts/AuthContext';
 
 const ChangePasswordScreen = () => {
   const router = useRouter();
+  const { changePassword } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<any>(null);
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -35,23 +41,38 @@ const ChangePasswordScreen = () => {
 
   const passwordStrength = getPasswordStrength(newPassword);
 
-  const handleChangePassword = () => {
+  const handleChangePassword = async () => {
+    if (saving) return;
     if (!oldPassword || !newPassword || !confirmPassword) {
-      Alert.alert('Error', 'All fields required');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      Alert.alert('Error', 'Passwords don\'t match');
+      setAlertConfig(showError('Missing fields', 'Please fill in all three fields.'));
       return;
     }
     if (newPassword.length < 6) {
-      Alert.alert('Error', 'Password too short');
+      setAlertConfig(showError('Password too short', 'The new password needs at least 6 characters.'));
       return;
     }
-    
-            Alert.alert('Success', 'Password changed!', [
-      { text: 'OK', onPress: () => router.back() }
-    ]);
+    if (newPassword !== confirmPassword) {
+      setAlertConfig(showError('Passwords don\'t match', 'Type the same new password in both fields.'));
+      return;
+    }
+    if (newPassword === oldPassword) {
+      setAlertConfig(showError('Same password', 'The new password must be different from the current one.'));
+      return;
+    }
+    setSaving(true);
+    try {
+      await changePassword(oldPassword, newPassword);
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setAlertConfig(
+        showSuccess('Password changed', 'Use your new password next time you log in.', () => router.back()),
+      );
+    } catch (error: any) {
+      setAlertConfig(showError('Not changed', error?.message || 'Please try again.'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const renderPasswordInput = (
@@ -96,7 +117,11 @@ const ChangePasswordScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
@@ -168,13 +193,27 @@ const ChangePasswordScreen = () => {
         {/* Update Button */}
         <View style={styles.buttonContainer}>
           <GradientButton
-            title="Update Password"
+            title={saving ? 'Updating...' : 'Update Password'}
             onPress={handleChangePassword}
             colors={gradients.primary}
             size="large"
+            disabled={saving}
           />
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
+
+      <CustomAlert
+        visible={alertConfig?.visible || false}
+        title={alertConfig?.title || ''}
+        message={alertConfig?.message || ''}
+        type={alertConfig?.type || 'info'}
+        onConfirm={() => {
+          const next = alertConfig?.onConfirm;
+          setAlertConfig(null);
+          next?.();
+        }}
+      />
     </SafeAreaView>
   );
 };

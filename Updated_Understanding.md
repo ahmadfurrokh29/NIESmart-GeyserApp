@@ -22,6 +22,9 @@ Read both: Understanding.md for the parts that did not change (login, claiming, 
 11. [Every file that changed](#11-every-file-that-changed)
 12. [Building and running](#12-building-and-running)
 13. [Known issues and next steps](#13-known-issues-and-next-steps)
+14. [Home temperature dial](#14-home-temperature-dial)
+15. [Usage tracking (gas / electric time)](#15-usage-tracking-gas--electric-time)
+16. [Black-box testing and fixes](#16-black-box-testing-and-fixes)
 
 ---
 
@@ -40,6 +43,9 @@ Read both: Understanding.md for the parts that did not change (login, claiming, 
 | Offline phone | Commands queued and sent later | Commands **blocked** with a "No internet connection" popup |
 | Logout | Schedule data stayed on the phone | Local data cleared, warning if anything is not synced yet |
 | Installable app | Only Expo Go | **APK** built with EAS (cloud build, free) |
+| Home dial | Current temperature only, decorative segments | **Target** in the centre, a **progress ring** filling up to the target, a dot and label for the **current** temperature ([§14](#14-home-temperature-dial)) |
+| Today's Usage card | Rough estimate saved on one phone | **Real gas and electric heating time**, from the hardware's `Heat_source` field, saved per day in Firebase `usage/` ([§15](#15-usage-tracking-gas--electric-time)) |
+| Profile name / password change | Showed "Success" but saved nothing | **Really saved** in Firebase ([§16](#16-black-box-testing-and-fixes)) |
 
 ---
 
@@ -50,9 +56,10 @@ flowchart LR
     User((User)) -->|taps| App[Mobile app]
     App -->|isOn, target_Temp, mode| DEV[(Firebase<br/>DEVICES/id)]
     App -->|create / edit / delete| SCH[(Firebase<br/>schedules/deviceId)]
-    ESP[ESP32 in geyser] -->|current_Temp, Geyser_state| DEV
+    ESP[ESP32 in geyser] -->|current_Temp, Geyser_state, Heat_source| DEV
     DEV -->|live updates| ESP
     DEV -->|live updates| App
+    App -->|heating time per day| USE[(Firebase<br/>usage/deviceId)]
 
     subgraph Scheduler [Schedule runner: ONE of these]
       LS[Local scheduler<br/>on the phone<br/>ACTIVE NOW]
@@ -152,7 +159,11 @@ Schedules are stored **per device**, so every phone logged into that geyser's ac
 | `beforeSchedule` | Scheduler; the app clears it on manual changes | `{ isOn, target_Temp, mode }` saved before the first schedule took control, restored afterwards |
 | `Geyser_state` | **ESP32 (hardware team)** | `true` while the geyser is **really heating**. The Home screen shows the mode icons only while this is `true`. |
 
-> **For the hardware team:** write `DEVICES/{deviceId}/Geyser_state` as a **boolean**, when the heating state changes and once after boot. It is different from `isOn` (the user's command).
+| `Heat_source` | **ESP32 (hardware team)** | What is heating the water right now: `0` = **gas**, `1` = **electric**. Used to count usage time ([§15](#15-usage-tracking-gas--electric-time)). |
+
+> **For the hardware team:**
+> - Write `DEVICES/{deviceId}/Geyser_state` as a **boolean**, when the heating state changes and once after boot. It is different from `isOn` (the user's command).
+> - Write `DEVICES/{deviceId}/Heat_source` as a **number** (`0` gas, `1` electric) whenever the heat source changes, and once after boot. In hybrid mode, write whichever source is actually in use.
 
 ### 5.3 Security rules
 
@@ -166,7 +177,24 @@ The database rules are **deliberately left open for now**, until it is known how
 | `@schedules_outbox:{deviceId}` | Schedule changes made offline, sent when the connection is back |
 | `@local_scheduler_device` | Device the local scheduler runs for (needed by the background task) |
 | `@local_scheduler_last_run` | When the local scheduler last checked |
-| `@geyser_usage_tracking` | Today's estimated usage (unchanged, now in `usageService`) |
+The old `@geyser_usage_tracking` key is no longer used: usage now lives in Firebase (`usage/`, see 5.5).
+
+### 5.5 New branch: `usage/`
+
+```text
+usage/
+└── {deviceId}/
+    ├── session/                  ← the heating period running right now (missing = not heating)
+    │   ├── source:  1            ← 0 = gas, 1 = electric
+    │   ├── since:   1795960421256 ← when it started (ms, Firebase server time)
+    │   └── seenAt:  1795960488552 ← last time an app confirmed it was still heating
+    └── days/
+        └── 2026-11-29/           ← Pakistan date (Asia/Karachi)
+            ├── gasSeconds:      172
+            └── electricSeconds: 3600
+```
+
+Days are **kept forever** (a new day only adds a new entry). `usage/{deviceId}` is deleted only when the device is **unclaimed**.
 
 The old keys (`@geyser_schedules`, `@active_schedule`, `@device_id`, `@schedule_execution_log`, `@last_schedule_check`) are migrated once and then removed. All schedule keys are cleared on logout.
 
@@ -318,7 +346,7 @@ npx firebase-tools functions:delete runSchedules
 
 **Buttons** ([components/GradientButton.tsx](components/GradientButton.tsx)): text stays on one line and shrinks to fit on phones with a large font setting.
 
-**Usage numbers** moved from `scheduleService` into [services/usageService.ts](services/usageService.ts). The logic is unchanged.
+**Usage numbers:** the old phone-only estimate (first moved to `usageService.ts`) has been **replaced** by real usage tracking. See [§15](#15-usage-tracking-gas--electric-time).
 
 **Old notes** (the 20 `*_SUMMARY/GUIDE/FIX.md` files) moved to [docs/old/](docs/old/README.md).
 
@@ -330,7 +358,7 @@ Numbers match [Understanding.md § 12](Understanding.md#12-bugs-to-fix).
 
 | # | Bug | Status |
 | --- | --- | --- |
-| B1 | Geyser Management crashes (MockGeyserContext) | ❌ Open (only a missing import was fixed) |
+| B1 | Geyser Management crashes (MockGeyserContext) | ❌ Open. The screen is not linked from anywhere in the app, so users can't reach it. To be replaced by a real "My Geyser" screen. |
 | B2 | Login not kept after restart | ❌ Open |
 | B3 | Schedules still control an unclaimed device | ✅ Fixed: unclaim stops the scheduler and deletes the device's schedules |
 | B4 | Scheduler overwrote `current_Temp` | ✅ Fixed: the old service was removed |
@@ -339,13 +367,14 @@ Numbers match [Understanding.md § 12](Understanding.md#12-bugs-to-fix).
 | B7 | Schedules run twice or are skipped | ✅ Fixed: one scheduler, time-window rules, `lastStartDate` |
 | B8 | `cancelAllNotifications` does not exist | ✅ Fixed (code removed) |
 | B9 | 12 AM schedules end at noon | ✅ Fixed (24-hour times) |
-| B10 | Usage time over-counts | ❌ Open |
+| B10 | Usage time over-counts | ✅ Fixed: replaced by real gas/electric tracking from `Heat_source` (§15) |
 | B11 | Temperature dial jumps back | ✅ Fixed |
 | B12 | Login always says "Login failed" | ❌ Open |
 | B13 | Stale context in `geyserControlService` | ✅ Fixed (service removed) |
 | B14 | Claiming not atomic | ❌ Open |
 | B16 | "Online/Offline" really meant on/off | ✅ Replaced by the Wi-Fi and mode icons |
-| B15, B17–B27 | Low priority | ❌ Open, except the unused `realtimeDbService` and old create screen, which are deleted |
+| B18 | Profile / change password / feedback forms do nothing | ✅ Profile name and password change fixed (§16). ❌ Feedback still does not send. |
+| B15, B17, B19–B27 | Low priority | ❌ Open, except the unused `realtimeDbService` and old create screen, which are deleted |
 
 Also found and fixed: the Firebase device listener in `GeyserContext` was never unsubscribed (it leaked listeners).
 
@@ -361,7 +390,11 @@ Also found and fixed: the Firebase device listener in `GeyserContext` was never 
 | [firebase.json](firebase.json), [.firebaserc](.firebaserc) | Firebase deploy settings (functions only) |
 | [constants/scheduler.ts](constants/scheduler.ts) | `SCHEDULER_MODE` switch |
 | [services/localScheduler.ts](services/localScheduler.ts) | Local scheduler |
-| [services/usageService.ts](services/usageService.ts) | Usage tracking (moved out of scheduleService) |
+| [services/usageTracker.ts](services/usageTracker.ts) | Counts gas/electric heating time into Firebase `usage/` |
+| [functions/src/usageLogic.ts](functions/src/usageLogic.ts), [usageLogic.test.ts](functions/src/usageLogic.test.ts) | Usage rules (shared, like `scheduleLogic`) + 18 tests |
+| [components/TemperatureDial.tsx](components/TemperatureDial.tsx) | Home dial: target in the centre, progress ring, current-temperature dot |
+| [components/TodayUsageCard.tsx](components/TodayUsageCard.tsx) | Home "Today's Usage" card (🔥 gas / ⚡ electric) |
+| [docs/testing/Geyser_Test_Sheet.xlsx](docs/testing/Geyser_Test_Sheet.xlsx) | Black-box test sheet (123 tests) |
 | [plugins/withBackgroundActions.js](plugins/withBackgroundActions.js) | Android service type for the background service |
 | [components/ScheduleEditorSheet.tsx](components/ScheduleEditorSheet.tsx) | Create/edit schedule sheet |
 | [components/ClockTimePicker.tsx](components/ClockTimePicker.tsx) | Clock time picker |
@@ -377,12 +410,16 @@ Also found and fixed: the Firebase device listener in `GeyserContext` was never 
 | --- | --- |
 | [services/scheduleService.ts](services/scheduleService.ts) | Rewritten: Firebase storage, offline cache + outbox, migration, end time, overlap check, time helpers, `clearLocalData` |
 | [app/settings/scheduling.tsx](app/settings/scheduling.tsx) | New schedule page |
-| [contexts/GeyserContext.tsx](contexts/GeyserContext.tsx) | Online state, offline guard, manual change clears the schedule, `Geyser_state`/`beforeSchedule` fields, scheduler start/stop, listener leak fix |
-| [contexts/AuthContext.tsx](contexts/AuthContext.tsx) | Logout stops the scheduler and clears local data |
+| [contexts/GeyserContext.tsx](contexts/GeyserContext.tsx) | Online state, offline guard, manual change clears the schedule, `Geyser_state`/`beforeSchedule`/`Heat_source` fields, scheduler and usage tracker start/stop, unclaim deletes `usage/`, listener leak fix |
+| [contexts/AuthContext.tsx](contexts/AuthContext.tsx) | Logout stops the scheduler and usage tracker and clears local data; new `updateDisplayName` and `changePassword` |
 | [app/_layout.tsx](app/_layout.tsx) | Removes old background tasks, registers the local scheduler task |
-| [app/(tabs)/index.tsx](app/(tabs)/index.tsx) | Wi-Fi/mode icons, offline handling, usageService |
+| [app/(tabs)/index.tsx](app/(tabs)/index.tsx) | Wi-Fi/mode icons, offline handling, new dial, Today's Usage card, sensor-error check |
 | [app/(tabs)/set_temp.tsx](app/(tabs)/set_temp.tsx) | Flicker fix, offline handling |
-| [app/(tabs)/mode.tsx](app/(tabs)/mode.tsx) | Offline handling |
+| [app/(tabs)/mode.tsx](app/(tabs)/mode.tsx) | Offline handling; unapplied choice is reset when leaving the tab; "Current Mode" shows the saved mode |
+| [app/auth/login.tsx](app/auth/login.tsx), [app/auth/signup.tsx](app/auth/signup.tsx) | Scroll above the keyboard; login no longer logs the password |
+| [app/settings/profile.tsx](app/settings/profile.tsx) | Name is really saved; app-style popups; hook-order crash fix |
+| [app/settings/change_password.tsx](app/settings/change_password.tsx) | Password is really changed (checks the current one first) |
+| [components/ScheduleEditorSheet.tsx](components/ScheduleEditorSheet.tsx) | Blocks exact duplicate schedules |
 | [app/(tabs)/settings.tsx](app/(tabs)/settings.tsx) | Logout warning for unsynced changes |
 | [app/geyser-management.tsx](app/geyser-management.tsx) | Missing import |
 | [components/GradientButton.tsx](components/GradientButton.tsx) | One-line, shrink-to-fit text |
@@ -398,6 +435,7 @@ Also found and fixed: the Firebase device listener in `GeyserContext` was never 
 | `services/backgroundScheduleService.ts` | Old exact-minute scheduler (bugs B4, B7, B8) |
 | `services/geyserControlService.ts` | Held a stale context (B13) |
 | `services/realtimeDbService.ts` | Unused |
+| `services/usageService.ts` | Old phone-only usage estimate, replaced by `usageTracker.ts` |
 | `components/BackgroundScheduleTest.tsx` | Test screen for the old scheduler |
 | `app/settings/scheduling/create.tsx` | Replaced by the bottom sheet |
 | `android/` (whole folder) | Old generated native project; it stopped `app.json` changes from reaching the APK. Now generated by EAS on every build and listed in `.gitignore`. |
@@ -431,10 +469,90 @@ npx eas-cli@latest build --platform android --profile preview
    - **What was done:** the folder was removed, and `/android` and `/ios` are now in `.gitignore`. EAS now generates them from `app.json` on every build.
    - **Rule:** don't commit `android/` again. Change native settings in `app.json` or a config plugin instead.
 2. **Database rules:** lock them down once the ESP32 sign-in method is known (B5, B6, B14).
-3. **Hardware:** the ESP32 must write `Geyser_state` (see 5.2).
+3. **Hardware:** the ESP32 must write `Geyser_state` and `Heat_source` (see 5.2).
 4. **Long-term scheduling** (pick one):
    - the Cloud Function on Blaze (section 8);
    - **Supabase** (free plan, no card; would need moving data and auth);
    - schedules **inside the ESP32** with a real-time clock (works even without internet).
-5. **Remaining bugs:** B1, B2, B10, B12, plus the temperature display showing `-127` (sensor error) and `++187°C`.
-6. **Docs:** update [README.md](README.md) with the scheduling and APK sections above.
+5. **Remaining bugs:** B1, B2 (login not kept), B12 (generic "Login failed"), SU-11 (generic "Sign up failed" for an email already in use), feedback form does not send. (The `-127` / `++187°C` temperature display is fixed: impossible readings now show `--`.)
+6. **Testing still to do:** CL-04 to CL-08 and the untested rows in the test sheet (§16).
+7. **Planned features:** monthly usage screen (tap the Today's Usage card), a real "My Geyser" screen, optional clean-up of old usage days.
+8. **Docs:** update [README.md](README.md) with the scheduling and APK sections above.
+
+---
+
+## 14. Home temperature dial
+
+File: [components/TemperatureDial.tsx](components/TemperatureDial.tsx), used on Home.
+
+```text
+            ● 38°           ← dot + small label: CURRENT temperature
+         ╭──────╮
+       ╱    50°   ╲         ← centre: TARGET temperature ("Target")
+      │   TARGET   │
+       ╲          ╱         ← ring fills clockwise from 12 o'clock
+         ╰──────╯             = current ÷ target (full when current ≥ target)
+```
+
+| State | Centre | Ring |
+| --- | --- | --- |
+| Geyser **ON** | Target temperature, "Target" | Fills from 12 o'clock up to current ÷ target; dot + label at the end |
+| Water **hotter** than the target | Target | Full ring in orange (`#F97316`) |
+| Geyser **OFF** | Current temperature, "Current" | Grey, no dot |
+| **Sensor error** (missing, below −20 °C or above 150 °C, e.g. `-127`) | `--` | Empty |
+
+The high-temperature alert only uses valid readings.
+
+---
+
+## 15. Usage tracking (gas / electric time)
+
+**What it shows:** the Home "Today's Usage" card shows today's heating time: 🔥 gas and ⚡ electric, e.g. `1 hr 2 min`. A row with 0 is hidden unless both are 0 ("No heating yet today").
+
+**Rule:** time is counted while `isOn` is `true` **and** `Heat_source` is `0` (gas) or `1` (electric). It stops when `isOn` becomes `false` or `Heat_source` changes (then a new count starts for the new source).
+
+```mermaid
+flowchart LR
+    ESP[ESP32] -->|Heat_source 0/1| DEV[(DEVICES/id)]
+    DEV --> TR[usageTracker.ts<br/>on every change<br/>+ every 60 s]
+    TR -->|transaction| SES[(usage/id/session)]
+    TR -->|increment| DAYS[(usage/id/days/date)]
+    DAYS --> CARD[TodayUsageCard]
+    SES --> CARD
+```
+
+| File | Job |
+| --- | --- |
+| [functions/src/usageLogic.ts](functions/src/usageLogic.ts) | The rules (`planUsage`, `todayUsage`, `splitByDay`, `formatDuration`). No Firebase code, 18 tests. A Cloud Function can reuse it later. |
+| [services/usageTracker.ts](services/usageTracker.ts) | Watches the device and writes `usage/`. Started/stopped with the claimed device (GeyserContext), stopped on logout. |
+| [components/TodayUsageCard.tsx](components/TodayUsageCard.tsx) | Reads `usage/` and shows today's total, including the session still running. |
+
+**Details:**
+- **Who runs it:** the app. In our APK it keeps running with the app closed (the local scheduler's background service keeps the JavaScript alive). In Expo Go, only while the app is open.
+- **Nobody watching:** each app writes a heartbeat (`seenAt`) every minute. If no app has seen the geyser for more than 3 minutes, time is counted only **up to the last heartbeat**. It is never guessed.
+- **Midnight:** a session that crosses midnight is split between the two days (Pakistan time).
+- **Clock:** Firebase **server** time is used, so a wrong phone clock can't skew totals.
+- **Several phones:** the session is changed in a Firebase **transaction**, so only one phone closes a count and adds its time; day totals use `increment()`.
+
+---
+
+## 16. Black-box testing and fixes
+
+The test sheet is [docs/testing/Geyser_Test_Sheet.xlsx](docs/testing/Geyser_Test_Sheet.xlsx): 123 tests across every screen, with test data, a Status dropdown (Pass / Fail / Blocked), a Summary sheet and an "Other flaws" sheet.
+
+**First round (2026-11-30):** 86 Pass, 13 Fail, 24 not yet tested. Fixes:
+
+| Test | Problem | Fix |
+| --- | --- | --- |
+| LO-10 | Keyboard covered the password field; screen couldn't scroll | Login and Sign-up scroll above the keyboard (needed because `edgeToEdgeEnabled` stops Android from resizing the screen) |
+| MO-01 | An unapplied mode stayed highlighted after leaving the tab | The choice resets to the saved mode when the tab is opened again; "Current Mode" shows the saved mode |
+| ED-03 | An exact copy of another schedule could be saved | Blocked, with a red message naming the matching schedule (partial overlaps are still allowed) |
+| SE-03 | Profile said "success" but didn't save | Name saved to `users/{uid}/displayName` and the Firebase Auth profile; app-style popups |
+| SE-04 | Password change did nothing | Checks the current password with Firebase, then changes it |
+| ST-02 | No notification prompt | Not a bug: Android doesn't ask again after the user blocked it, and Expo Go never asks |
+| SE-07 | "Geyser Management" not found | The demo screen is not linked from the app (see B1) |
+| FP-02/04 | "Email sent" shown for unknown emails | Kept on purpose: Firebase hides whether an email has an account |
+
+Also: the login screen no longer writes the password to the console log.
+
+**Still to test:** CL-04 to CL-08 (need `TEST_GEYSER_01` under `DEVICES` in Firebase), SU-01 to SU-14, FP-03/05, ST-03, RU-11 to RU-13, SE-05/06, GE-07.

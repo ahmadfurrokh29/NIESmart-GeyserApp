@@ -8,6 +8,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { NoInternetPopup } from '../components/NoInternetPopup';
 import { database } from '../config/firebase';
 import { startLocalScheduler, stopLocalScheduler } from '../services/localScheduler';
+import { startUsageTracker, stopUsageTracker } from '../services/usageTracker';
 import { scheduleService } from '../services/scheduleService';
 import { useAuth } from './AuthContext';
 
@@ -27,6 +28,12 @@ export interface DeviceData {
    * the mode icon on Home. Missing = false.
    */
   Geyser_state?: boolean;
+  /**
+   * Written by the HARDWARE (ESP32): which energy is heating right now.
+   * 0 = gas, 1 = electricity. Used to count today's gas / electric time
+   * (services/usageTracker.ts). Missing = not counted.
+   */
+  Heat_source?: 0 | 1;
 }
 
 /** Thrown when a geyser command is blocked because the phone is offline. */
@@ -167,8 +174,11 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       scheduleService.start(claimedDeviceId).catch((error) =>
         console.error('GeyserContext - Error starting schedule sync:', error),
       );
+      // Count today's gas / electric heating time (Heat_source from the hardware).
+      startUsageTracker(claimedDeviceId);
     } else {
       scheduleService.stop();
+      stopUsageTracker();
     }
 
     if (claimedDeviceId) {
@@ -364,12 +374,17 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const claimedDeviceId = user.claimedDeviceId || user.deviceId;
     if (!claimedDeviceId) throw new Error('No device claimed by this user');
 
+    // Stop counting first, so no new usage is written after it is removed.
+    stopUsageTracker();
+
     // Unlink both sides and stop any running schedule, in one atomic update.
     await update(ref(database), {
       [`DEVICES/${claimedDeviceId}/userId`]: null,
       [`DEVICES/${claimedDeviceId}/activeScheduleId`]: null,
       [`DEVICES/${claimedDeviceId}/beforeSchedule`]: null,
       [`users/${userId}/claimedDeviceId`]: null,
+      // Usage history belongs to this owner; the next owner starts from zero.
+      [`usage/${claimedDeviceId}`]: null,
     });
 
     // The geyser's schedules belong to this owner, so remove them too

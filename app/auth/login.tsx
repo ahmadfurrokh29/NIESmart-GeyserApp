@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CustomAlert, showError } from '../../components/CustomAlert';
 import { DarkCard } from '../../components/DarkCard';
@@ -17,9 +17,6 @@ const LoginScreen = () => {
   const deviceId = params.deviceId as string;
   const [email, setEmail] = useState(prefilledEmail || '');
   const [password, setPassword] = useState('');
-  
-  // Debug state changes
-  console.log('Login screen - email:', email, 'password:', password);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [alertConfig, setAlertConfig] = useState<any>(null);
@@ -82,8 +79,17 @@ const LoginScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.keyboardView}>
-        <View style={styles.content}>
+      {/* Edge-to-edge Android doesn't shrink the screen for the keyboard,
+          so pad it ourselves and let the form scroll (LO-10). */}
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           {/* Logo Section */}
           <View style={styles.logoSection}>
             <View style={styles.logoContainer}>
@@ -107,17 +113,12 @@ const LoginScreen = () => {
                   placeholder="Enter your email"
                   placeholderTextColor={theme.colors.textMuted}
                   value={email}
-                  onChangeText={(text) => {
-                    console.log('Email input changed:', text);
-                    setEmail(text);
-                  }}
+                  onChangeText={setEmail}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
                   editable={true}
                   selectTextOnFocus={false}
-                  onFocus={() => console.log('Email input focused')}
-                  onBlur={() => console.log('Email input blurred')}
                   clearButtonMode="while-editing"
                   returnKeyType="next"
                 />
@@ -133,10 +134,7 @@ const LoginScreen = () => {
                   placeholder="Enter your password"
                   placeholderTextColor={theme.colors.textMuted}
                   value={password}
-                  onChangeText={(text) => {
-                    console.log('Password input changed:', text);
-                    setPassword(text);
-                  }}
+                  onChangeText={setPassword}
                   secureTextEntry={!showPassword}
                   editable={true}
                   selectTextOnFocus={false}
@@ -167,12 +165,12 @@ const LoginScreen = () => {
 
           {/* Sign Up Link */}
           <View style={styles.signupSection}>
-            <Text style={styles.signupText}>Don't have an account? </Text>
+            <Text style={styles.signupText}>Don&apos;t have an account? </Text>
             <Pressable onPress={handleSignUp}>
               <Text style={styles.signupLink}>Sign Up</Text>
             </Pressable>
           </View>
-        </View>
+        </ScrollView>
 
         {/* Custom Alert */}
         <CustomAlert
@@ -182,7 +180,7 @@ const LoginScreen = () => {
           type={alertConfig?.type || 'info'}
           onConfirm={() => setAlertConfig(null)}
         />
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
@@ -198,7 +196,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    flex: 1,
+    flexGrow: 1,
+    paddingVertical: theme.spacing.lg,
     paddingHorizontal: theme.spacing.lg,
     justifyContent: 'center',
   },

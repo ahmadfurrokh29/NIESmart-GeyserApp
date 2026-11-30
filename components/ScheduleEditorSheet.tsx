@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { gradients, theme } from "../constants/theme";
 import {
   endsNextDay,
+  findDuplicate,
   findOverlap,
   formatTime12,
   getWindowMinutes,
@@ -159,7 +160,14 @@ export function ScheduleEditorSheet({
   const length = getWindowMinutes(startTime, endTime);
   const sameTime = length === 0;
   const noDays = days.length === 0;
-  const canSave = !sameTime && !noDays && !saving;
+  const duplicate = useMemo(
+    () =>
+      sameTime || noDays
+        ? null
+        : findDuplicate({ startTime, endTime, days }, schedules, initial?.id),
+    [sameTime, noDays, startTime, endTime, days, schedules, initial?.id],
+  );
+  const canSave = !sameTime && !noDays && !duplicate && !saving;
 
   const overlap = useMemo(
     () =>
@@ -387,6 +395,21 @@ export function ScheduleEditorSheet({
 
           {/* OVERLAP WARNING + ACTIONS */}
           <View style={styles.footer}>
+            {duplicate && (
+              <View style={styles.warningRow}>
+                <MaterialCommunityIcons
+                  name="close-circle"
+                  size={16}
+                  color={theme.colors.error}
+                />
+                <Text
+                  style={[styles.warningText, { color: theme.colors.error }]}
+                >
+                  Same days and times as &quot;{duplicate.name}&quot;. Change
+                  the time or days to save.
+                </Text>
+              </View>
+            )}
             {overlap && (
               <View style={styles.warningRow}>
                 <MaterialCommunityIcons

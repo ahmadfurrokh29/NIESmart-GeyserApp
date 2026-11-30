@@ -1,8 +1,9 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppHeader from '../../components/AppHeader';
+import { CustomAlert, showError, showSuccess } from '../../components/CustomAlert';
 import { DarkCard } from '../../components/DarkCard';
 import { GradientButton } from '../../components/GradientButton';
 import { ProfileAvatar } from '../../components/ProfileAvatar';
@@ -10,22 +11,35 @@ import { gradients, theme } from '../../constants/theme';
 import { useAuth } from '../../contexts/AuthContext';
 
 const ProfileScreen = () => {
-  const { user } = useAuth();
+  const { user, updateDisplayName } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
-  
-  // Debug logging
-  console.log('ProfileScreen - user:', user);
-  
+  const [saving, setSaving] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<any>(null);
+
   // Ensure we have safe default values
   const safeDisplayName = user?.displayName ? String(user.displayName) : 'User';
   const safeEmail = user?.email ? String(user.email) : 'user@example.com';
-  
+
+  // Hooks must run before the early return below.
+  const [formData, setFormData] = useState({
+    displayName: safeDisplayName,
+    email: safeEmail,
+    phone: user?.phone || 'Not provided',
+  });
+
+  // Show the latest saved values while not editing.
+  useEffect(() => {
+    if (!isEditing) {
+      setFormData({ displayName: safeDisplayName, email: safeEmail, phone: user?.phone || 'Not provided' });
+    }
+  }, [isEditing, safeDisplayName, safeEmail, user?.phone]);
+
   // Early return if user data is problematic
   if (!user) {
     return (
       <SafeAreaView style={styles.container}>
-        <AppHeader 
-          title="Profile Settings" 
+        <AppHeader
+          title="Profile Settings"
           showBackButton={true}
         />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -34,17 +48,33 @@ const ProfileScreen = () => {
       </SafeAreaView>
     );
   }
-  
-  const [formData, setFormData] = useState({
-    displayName: safeDisplayName,
-    email: safeEmail,
-    phone: user?.phone || 'Not provided',
-  });
 
-  const handleSave = () => {
-    // In a real app, this would update the user profile in Firebase
-            Alert.alert('Success', 'Profile updated!');
-    setIsEditing(false);
+  const handleSave = async () => {
+    if (saving) return;
+    const name = formData.displayName.trim();
+    if (!name) {
+      setAlertConfig(showError('Name required', 'Please enter your name.'));
+      return;
+    }
+    if (name.length > 40) {
+      setAlertConfig(showError('Name too long', 'Please use 40 characters or fewer.'));
+      return;
+    }
+    if (name === safeDisplayName) {
+      setIsEditing(false);
+      return;
+    }
+    setSaving(true);
+    try {
+      await updateDisplayName(name);
+      setIsEditing(false);
+      setAlertConfig(showSuccess('Saved', 'Your name has been updated.'));
+    } catch (error: any) {
+      console.error('ProfileScreen - save failed:', error);
+      setAlertConfig(showError('Not saved', error?.message || 'Please check your internet and try again.'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleCancel = () => {
@@ -71,14 +101,14 @@ const ProfileScreen = () => {
       <View style={[styles.fieldContainer, isFieldFaded && styles.fadedField]}>
         <Text style={[styles.fieldLabel, isFieldFaded && styles.fadedText]}>{label}</Text>
         <View style={[styles.inputContainer, isFieldFaded && styles.fadedContainer]}>
-          <MaterialCommunityIcons 
-            name={icon} 
-            size={20} 
-            color={isFieldFaded ? theme.colors.textMuted + '50' : theme.colors.textMuted} 
+          <MaterialCommunityIcons
+            name={icon}
+            size={20}
+            color={isFieldFaded ? theme.colors.textMuted + '50' : theme.colors.textMuted}
           />
           <TextInput
             style={[
-              styles.input, 
+              styles.input,
               multiline && styles.multilineInput,
               isFieldFaded && styles.fadedInput
             ]}
@@ -96,20 +126,20 @@ const ProfileScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <AppHeader 
-        title="Profile Settings" 
+      <AppHeader
+        title="Profile Settings"
         showBackButton={true}
         rightIcon={isEditing ? "close" : "pencil"}
         onRightIconPress={isEditing ? handleCancel : () => setIsEditing(true)}
       />
-      
+
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Profile Header */}
         <DarkCard style={styles.profileHeader}>
           <View style={styles.avatarContainer}>
-            <ProfileAvatar 
-              name={safeDisplayName} 
-              size={100} 
+            <ProfileAvatar
+              name={safeDisplayName}
+              size={100}
               showBorder={true}
               borderColor={theme.colors.primary}
               borderWidth={3}
@@ -128,7 +158,7 @@ const ProfileScreen = () => {
         {/* Profile Form */}
         <DarkCard style={styles.formCard}>
           <Text style={styles.sectionTitle}>Personal Information</Text>
-          
+
           {renderField('Full Name', formData.displayName, 'displayName', 'account')}
           {renderField('Email Address', formData.email, 'email', 'email', false, false, true)}
           {renderField('Phone Number', user?.phone || 'Not provided', 'phone', 'phone', false, false, true)}
@@ -140,10 +170,11 @@ const ProfileScreen = () => {
         {isEditing && (
           <View style={styles.actionButtons}>
             <GradientButton
-              title="Save Changes"
+              title={saving ? 'Saving...' : 'Save Changes'}
               onPress={handleSave}
               colors={gradients.primary}
               size="large"
+              disabled={saving}
             />
             <GradientButton
               title="Cancel"
@@ -157,6 +188,18 @@ const ProfileScreen = () => {
 
 
       </ScrollView>
+
+      <CustomAlert
+        visible={alertConfig?.visible || false}
+        title={alertConfig?.title || ''}
+        message={alertConfig?.message || ''}
+        type={alertConfig?.type || 'info'}
+        onConfirm={() => {
+          const next = alertConfig?.onConfirm;
+          setAlertConfig(null);
+          next?.();
+        }}
+      />
     </SafeAreaView>
   );
 };

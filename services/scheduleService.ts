@@ -173,6 +173,27 @@ export function findOverlap(
   return null;
 }
 
+/**
+ * Another schedule with exactly the same times and days (ED-03): a copy that
+ * adds nothing, so the editor blocks it. Partial overlaps stay allowed.
+ */
+export function findDuplicate(
+  candidate: Pick<ScheduleData, 'startTime' | 'endTime' | 'days'>,
+  others: Schedule[],
+  ignoreId?: string,
+): Schedule | null {
+  const myDays = normalizeDays(candidate.days).join(',');
+  return (
+    others.find(
+      (other) =>
+        other.id !== ignoreId &&
+        other.startTime === candidate.startTime &&
+        other.endTime === candidate.endTime &&
+        normalizeDays(other.days).join(',') === myDays,
+    ) ?? null
+  );
+}
+
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** [1,2,3,4,5] -> "Mon–Fri", all -> "Every day", [0,6] -> "Weekends" */

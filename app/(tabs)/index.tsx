@@ -15,7 +15,7 @@ import {
     View
 } from "react-native";
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CircularProgress } from '../../components/CircularProgress';
+import { TemperatureDial } from '../../components/TemperatureDial';
 import { CustomAlert, showError } from '../../components/CustomAlert';
 import { DarkCard } from '../../components/DarkCard';
 import { MetricCard } from '../../components/MetricCard';
@@ -23,7 +23,7 @@ import { ProfileAvatar } from '../../components/ProfileAvatar';
 import { getIconName } from '../../constants/iconMappings';
 import { theme } from '../../constants/theme';
 import { scheduleService } from '../../services/scheduleService';
-import { usageService } from '../../services/usageService';
+import { TodayUsageCard } from '../../components/TodayUsageCard';
 
 // Quick Actions List
 const quickActions = [
@@ -34,6 +34,17 @@ const quickActions = [
 ] as const;
 
 const screenWidth = Dimensions.get('window').width;
+
+/**
+ * Turns the ESP32's current_Temp (a string like "42" or "42.5") into a whole
+ * number, or null when it is missing or impossible. A disconnected DS18B20
+ * sensor reports -127 °C, and broken readings can be far too high.
+ */
+function parseTemperature(value: unknown): number | null {
+  const n = typeof value === 'number' ? value : parseFloat(String(value ?? ''));
+  if (!Number.isFinite(n) || n < -20 || n > 150) return null;
+  return Math.round(n);
+}
 
 // Image chooser based on temperature
 function getTemperatureImage(temp: number) {
@@ -51,7 +62,6 @@ export default function Index() {
   const { user } = useAuth();
   const { device, isOnline, updateDeviceSettings, updateGeyserOnOff, claimDevice } = useGeyser();
   const [energyUsage, setEnergyUsage] = useState(0); // kWh today - will be calculated
-  const [geyserUsageTime, setGeyserUsageTime] = useState(0); // Hours today - will be calculated
   const [lastUpdated, setLastUpdated] = useState(new Date());
   const [activeSchedulesCount, setActiveSchedulesCount] = useState(0);
   const [alertConfig, setAlertConfig] = useState<any>(null);
@@ -83,8 +93,12 @@ export default function Index() {
   // Reported by the hardware: is the geyser really heating right now?
   const isHeatingNow = device?.Geyser_state === true;
   const currentMode = normalizeMode(device?.mode ?? '');
-  const temperature = device ? parseInt(device.current_Temp) : 25;
-  const targetTemperature = device?.target_Temp ?? 40;
+  // Current water temperature from the ESP32, or null when there is no valid
+  // reading (missing, not a number, or a sensor error such as -127).
+  const currentTemp = parseTemperature(device?.current_Temp);
+  const targetTemperature = Number(device?.target_Temp) || 40;
+  // Used for the background picture and colours when there is no reading.
+  const temperature = currentTemp ?? 25;
   const deviceMode = device?.mode ? normalizeMode(device.mode) : 'electric';
 
   // Debug device mode (can be removed after testing)
@@ -92,9 +106,6 @@ export default function Index() {
     console.log('Index - Device mode:', deviceMode, 'from database mode:', device.mode);
   }
 
-  // Calculate efficiency percentage based on temperature and usage
-  const efficiency = Math.round((temperature / 100) * 100);
-  
   // Dynamic color based on temperature
   const getTemperatureColor = (temp: number) => {
     if (temp <= 30) return '#3B82F6'; // Blue for cold
@@ -102,12 +113,6 @@ export default function Index() {
     if (temp <= 60) return '#F59E0B'; // Orange for hot
     return '#EF4444'; // Red for very hot
   };
-  
-  // Progress segments for circular chart with dynamic color
-  const progressSegments = [
-    { value: efficiency, color: getTemperatureColor(temperature), label: 'Temperature' },
-    { value: 100 - efficiency, color: theme.colors.surface, label: 'Remaining' },
-  ];
 
   // Function to get time ago string
   const getTimeAgo = (date: Date) => {
@@ -135,54 +140,6 @@ export default function Index() {
 
     return () => clearInterval(interval);
   }, []);
-
-  // Load usage tracking data
-  useEffect(() => {
-    const loadUsageData = async () => {
-      try {
-        const usage = await usageService.getUsageTracking();
-        setGeyserUsageTime(usage.totalTime);
-      } catch (error) {
-        console.error('Error loading usage data:', error);
-        setGeyserUsageTime(0);
-      }
-    };
-
-    loadUsageData();
-    
-    // Refresh every 5 minutes
-    const interval = setInterval(loadUsageData, 5 * 60 * 1000);
-    
-    return () => clearInterval(interval);
-  }, []);
-
-  // Calculate real-time usage data
-  useEffect(() => {
-    const calculateUsageData = async () => {
-      if (!device) return;
-      
-      // Update usage tracking when geyser is on
-      if (isGeyserOn) {
-        try {
-          await usageService.updateUsageTracking(0.083); // Add 5 minutes
-
-          // Refresh usage display
-          const usage = await usageService.getUsageTracking();
-          setGeyserUsageTime(usage.totalTime);
-        } catch (error) {
-          console.error('Error updating usage tracking:', error);
-        }
-      }
-    };
-
-    // Calculate immediately
-    calculateUsageData();
-    
-    // Update every 5 minutes
-    const interval = setInterval(calculateUsageData, 5 * 60 * 1000);
-    
-    return () => clearInterval(interval);
-  }, [device, isGeyserOn]);
 
   // Active schedules count, live from Firebase (via scheduleService)
   useEffect(() => {
@@ -222,12 +179,7 @@ export default function Index() {
 
         {/* Status Overview Cards */}
         <View style={styles.metricsRow}>
-          <MetricCard
-            title="Today's Usage"
-            value={`${geyserUsageTime < 1 ? Math.round(geyserUsageTime * 60) + 'm' : Math.round(geyserUsageTime) + 'h'}`}
-            subtitle="Geyser active time"
-            color={theme.colors.secondary}
-          />
+          <TodayUsageCard deviceId={user?.claimedDeviceId || user?.deviceId} />
           <MetricCard
             title="Active Schedules"
             value={activeSchedulesCount.toString()}
@@ -264,16 +216,11 @@ export default function Index() {
               </View>
 
               <View style={styles.temperatureDisplay}>
-                <CircularProgress
-                  segments={progressSegments}
-                  size={140}
-                  strokeWidth={8}
-                  centerContent={
-                    <View style={styles.temperatureCenter}>
-                      <Text style={styles.temperatureValue}>{temperature}</Text>
-                      <Text style={styles.temperatureUnit}>°C</Text>
-                    </View>
-                  }
+                <TemperatureDial
+                  current={currentTemp}
+                  target={targetTemperature}
+                  isOn={isGeyserOn}
+                  color={getTemperatureColor(temperature)}
                 />
               </View>
 
@@ -304,7 +251,7 @@ export default function Index() {
 
               <Text style={styles.lastUpdated}>Last Updated: {getTimeAgo(lastUpdated)}</Text>
 
-              {temperature > 70 && (
+              {currentTemp !== null && currentTemp > 70 && (
                 <View style={styles.alertContainer}>
                   <MaterialCommunityIcons name="alert" size={16} color={theme.colors.warning} />
                   <Text style={styles.alertText}>
@@ -459,21 +406,7 @@ const styles = StyleSheet.create({
   temperatureDisplay: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: theme.spacing.lg,
-  },
-  temperatureCenter: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  temperatureValue: {
-    fontSize: 48,
-    fontWeight: '800',
-    color: theme.colors.text,
-  },
-  temperatureUnit: {
-    fontSize: 16,
-    color: theme.colors.text,
-    marginTop: -4,
+    marginVertical: theme.spacing.sm,
   },
   controlsContainer: {
     alignItems: 'center',

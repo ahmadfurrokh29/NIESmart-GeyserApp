@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
     Dimensions,
     Pressable,
@@ -77,28 +77,24 @@ const ModeScreen = () => {
     return 'electric';
   };
 
-  // Initialize with device data
+  // The mode actually set in Firebase (not the one highlighted on screen).
+  const savedMode = device ? normalizeMode(device.mode) : null;
+
+  // Follow the saved mode when it changes (another phone, a schedule...).
+  // Only on a real mode change: other device updates (temperature) must not
+  // undo the user's pick while they are still choosing.
   useEffect(() => {
-    console.log('ModeScreen - Device data changed:', device);
-    if (device && device.mode) {
-      const normalizedMode = normalizeMode(device.mode);
-      console.log('ModeScreen - Setting selected mode to:', normalizedMode, 'from database mode:', device.mode);
-      setSelectedMode(normalizedMode);
-    } else if (device) {
-      console.log('ModeScreen - Device exists but no mode, defaulting to electric');
-      setSelectedMode('electric');
-    }
-  }, [device]);
+    if (savedMode) setSelectedMode(savedMode);
+  }, [savedMode]);
 
-  // Use selected mode for display
-  const currentMode = MODES.find(mode => mode.key === selectedMode);
-  const selectedModeData = MODES.find(mode => mode.key === selectedMode);
+  // MO-01: a pick that wasn't applied is dropped when the user leaves the tab.
+  useFocusEffect(
+    useCallback(() => {
+      if (savedMode) setSelectedMode(savedMode);
+    }, [savedMode]),
+  );
 
-  // Debug current mode calculation (can be removed after testing)
-  if (device) {
-    console.log('ModeScreen - Device mode from database:', device?.mode);
-    console.log('ModeScreen - Selected mode (user choice):', selectedMode);
-  }
+  const currentMode = MODES.find(mode => mode.key === savedMode);
 
   const handleApply = async () => {
         if (!device) {
