@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CustomAlert } from '../../components/CustomAlert';
 import { DarkCard } from '../../components/DarkCard';
 import { MetricCard } from '../../components/MetricCard';
 import { SCHEDULE_MODES, ScheduleEditorSheet, ScheduleFormValues } from '../../components/ScheduleEditorSheet';
@@ -29,6 +30,9 @@ const SchedulingScreen = () => {
 
   // The sheet is open when `editor` is set: 'new' for a new schedule, or the schedule being edited.
   const [editor, setEditor] = useState<'new' | Schedule | null>(null);
+  // Schedule waiting for the user to confirm deletion (app-style popup).
+  const [deleteTarget, setDeleteTarget] = useState<Schedule | null>(null);
+  const [deleteError, setDeleteError] = useState(false);
 
   // Live schedule list (cached on the phone, kept in sync with Firebase).
   // The service also notifies us when the connection goes up or down.
@@ -79,23 +83,19 @@ const SchedulingScreen = () => {
     }
   };
 
-  const handleDelete = (schedule: Schedule) => {
-    Alert.alert('Delete Schedule', `Delete "${schedule.name}"?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            // If it is running, the Cloud Function turns the geyser off on its next run.
-            await scheduleService.deleteSchedule(schedule.id);
-          } catch (error) {
-            console.error('Error deleting schedule:', error);
-            Alert.alert('Error', 'Delete failed');
-          }
-        },
-      },
-    ]);
+  const handleDelete = (schedule: Schedule) => setDeleteTarget(schedule);
+
+  const confirmDelete = async () => {
+    const schedule = deleteTarget;
+    setDeleteTarget(null);
+    if (!schedule) return;
+    try {
+      // If it is running, the scheduler puts the geyser back on its next check.
+      await scheduleService.deleteSchedule(schedule.id);
+    } catch (error) {
+      console.warn('Error deleting schedule:', error);
+      setDeleteError(true);
+    }
   };
 
   const renderSchedule = (schedule: Schedule) => {
@@ -273,6 +273,30 @@ const SchedulingScreen = () => {
         onSave={handleSave}
         schedules={schedules}
         defaultMode={device?.mode}
+      />
+
+      <CustomAlert
+        visible={deleteTarget !== null}
+        type="error"
+        title="Delete schedule?"
+        message={
+          deleteTarget
+            ? `"${deleteTarget.name}" (${formatTime12(deleteTarget.startTime)} → ${formatTime12(deleteTarget.endTime)}) will be removed. This can't be undone.`
+            : ''
+        }
+        showCancel
+        cancelText="Cancel"
+        confirmText="Delete"
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
+
+      <CustomAlert
+        visible={deleteError}
+        type="error"
+        title="Delete failed"
+        message="The schedule could not be deleted. Please try again."
+        onConfirm={() => setDeleteError(false)}
       />
     </SafeAreaView>
   );

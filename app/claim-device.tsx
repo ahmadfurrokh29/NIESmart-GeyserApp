@@ -10,6 +10,27 @@ import { gradients, theme } from '../constants/theme';
 import { useAuth } from '../contexts/AuthContext';
 import { geyserService } from '../services/geyserService';
 
+/** Firebase reads wait forever while offline; give up after this long (CL-08). */
+const CHECK_TIMEOUT_MS = 10_000;
+
+class CheckTimeoutError extends Error {}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new CheckTimeoutError()), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 const ClaimDeviceScreen = () => {
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -41,8 +62,8 @@ const ClaimDeviceScreen = () => {
 
     setLoading(true);
     try {
-      const deviceData = await geyserService.getDeviceData(trimmedDeviceId);
-      
+      const deviceData = await withTimeout(geyserService.getDeviceData(trimmedDeviceId), CHECK_TIMEOUT_MS);
+
       if (!deviceData) {
         setAlertConfig(showError('Error', 'Device not found'));
         return;
@@ -50,7 +71,7 @@ const ClaimDeviceScreen = () => {
 
       if (deviceData.userId) {
         // Device is claimed, show popup
-        const userData = await geyserService.getUserData(deviceData.userId);
+        const userData = await withTimeout(geyserService.getUserData(deviceData.userId), CHECK_TIMEOUT_MS);
         if (userData) {
           setAlertConfig(showError('Error', 'Device already claimed'));
         } else {
@@ -61,7 +82,11 @@ const ClaimDeviceScreen = () => {
         setStep('unclaimed');
       }
     } catch (error: any) {
-              setAlertConfig(showError('Error', 'Check failed'));
+      if (error instanceof CheckTimeoutError) {
+        setAlertConfig(showError('No internet connection', 'Check your connection and try again.'));
+      } else {
+        setAlertConfig(showError('Error', 'Check failed. Please try again.'));
+      }
     } finally {
       setLoading(false);
     }
@@ -89,7 +114,7 @@ const ClaimDeviceScreen = () => {
 
       <DarkCard style={styles.formCard}>
         <Text style={styles.formTitle}>Enter Device ID</Text>
-        <Text style={styles.formSubtitle}>Enter your geyser's device ID or scan the QR code</Text>
+        <Text style={styles.formSubtitle}>Enter your geyser&apos;s device ID or scan the QR code</Text>
 
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Device ID</Text>

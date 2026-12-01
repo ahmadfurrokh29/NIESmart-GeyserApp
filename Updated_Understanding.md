@@ -369,7 +369,7 @@ Numbers match [Understanding.md § 12](Understanding.md#12-bugs-to-fix).
 | B9 | 12 AM schedules end at noon | ✅ Fixed (24-hour times) |
 | B10 | Usage time over-counts | ✅ Fixed: replaced by real gas/electric tracking from `Heat_source` (§15) |
 | B11 | Temperature dial jumps back | ✅ Fixed |
-| B12 | Login always says "Login failed" | ❌ Open |
+| B12 | Login always says "Login failed" | ✅ Fixed: shows the real reason (§16) |
 | B13 | Stale context in `geyserControlService` | ✅ Fixed (service removed) |
 | B14 | Claiming not atomic | ❌ Open |
 | B16 | "Online/Offline" really meant on/off | ✅ Replaced by the Wi-Fi and mode icons |
@@ -411,12 +411,14 @@ Also found and fixed: the Firebase device listener in `GeyserContext` was never 
 | [services/scheduleService.ts](services/scheduleService.ts) | Rewritten: Firebase storage, offline cache + outbox, migration, end time, overlap check, time helpers, `clearLocalData` |
 | [app/settings/scheduling.tsx](app/settings/scheduling.tsx) | New schedule page |
 | [contexts/GeyserContext.tsx](contexts/GeyserContext.tsx) | Online state, offline guard, manual change clears the schedule, `Geyser_state`/`beforeSchedule`/`Heat_source` fields, scheduler and usage tracker start/stop, unclaim deletes `usage/`, listener leak fix |
-| [contexts/AuthContext.tsx](contexts/AuthContext.tsx) | Logout stops the scheduler and usage tracker and clears local data; new `updateDisplayName` and `changePassword` |
+| [contexts/AuthContext.tsx](contexts/AuthContext.tsx) | Logout stops the scheduler and usage tracker and clears local data; new `updateDisplayName` and `changePassword`; profile created with a transaction (no overwrite); clear sign-up/login error messages |
+| [app/claim-device.tsx](app/claim-device.tsx) | 10-second limit on the device check when offline |
+| [app/settings/scheduling.tsx](app/settings/scheduling.tsx) | App-style delete confirmation |
 | [app/_layout.tsx](app/_layout.tsx) | Removes old background tasks, registers the local scheduler task |
-| [app/(tabs)/index.tsx](app/(tabs)/index.tsx) | Wi-Fi/mode icons, offline handling, new dial, Today's Usage card, sensor-error check |
+| [app/(tabs)/index.tsx](app/(tabs)/index.tsx) | Wi-Fi/mode icons (orange Wi-Fi-off icon when offline), offline handling, new dial, Today's Usage card, sensor-error check |
 | [app/(tabs)/set_temp.tsx](app/(tabs)/set_temp.tsx) | Flicker fix, offline handling |
 | [app/(tabs)/mode.tsx](app/(tabs)/mode.tsx) | Offline handling; unapplied choice is reset when leaving the tab; "Current Mode" shows the saved mode |
-| [app/auth/login.tsx](app/auth/login.tsx), [app/auth/signup.tsx](app/auth/signup.tsx) | Scroll above the keyboard; login no longer logs the password |
+| [app/auth/login.tsx](app/auth/login.tsx), [app/auth/signup.tsx](app/auth/signup.tsx) | Scroll above the keyboard; login no longer logs the password; email and 11-digit phone checks; real error messages |
 | [app/settings/profile.tsx](app/settings/profile.tsx) | Name is really saved; app-style popups; hook-order crash fix |
 | [app/settings/change_password.tsx](app/settings/change_password.tsx) | Password is really changed (checks the current one first) |
 | [components/ScheduleEditorSheet.tsx](components/ScheduleEditorSheet.tsx) | Blocks exact duplicate schedules |
@@ -474,9 +476,9 @@ npx eas-cli@latest build --platform android --profile preview
    - the Cloud Function on Blaze (section 8);
    - **Supabase** (free plan, no card; would need moving data and auth);
    - schedules **inside the ESP32** with a real-time clock (works even without internet).
-5. **Remaining bugs:** B1, B2 (login not kept), B12 (generic "Login failed"), SU-11 (generic "Sign up failed" for an email already in use), feedback form does not send. (The `-127` / `++187°C` temperature display is fixed: impossible readings now show `--`.)
-6. **Testing still to do:** CL-04 to CL-08 and the untested rows in the test sheet (§16).
-7. **Planned features:** monthly usage screen (tap the Today's Usage card), a real "My Geyser" screen, optional clean-up of old usage days.
+5. **Remaining bugs:** B1, B2 (login not kept), feedback form does not send. (The `-127` / `++187°C` temperature display is fixed: impossible readings now show `--`. B12 and SU-11 are fixed, see §16.)
+6. **Testing still to do:** the untested rows in the test sheet (§16).
+7. **Planned features:** monthly usage screen (tap the Today's Usage card), a real "My Geyser" screen, optional "Delete my account" button (removes the login, profile and device link together), optional clean-up of old usage days.
 8. **Docs:** update [README.md](README.md) with the scheduling and APK sections above.
 
 ---
@@ -555,4 +557,22 @@ The test sheet is [docs/testing/Geyser_Test_Sheet.xlsx](docs/testing/Geyser_Test
 
 Also: the login screen no longer writes the password to the console log.
 
-**Still to test:** CL-04 to CL-08 (need `TEST_GEYSER_01` under `DEVICES` in Firebase), SU-01 to SU-14, FP-03/05, ST-03, RU-11 to RU-13, SE-05/06, GE-07.
+**Second round (2026-12-01): Claim Device, Sign-up, Home, Schedules.** Fixes:
+
+| Test | Problem | Fix |
+| --- | --- | --- |
+| CL-08 | Offline, "Checking…" spun until the internet came back | The check gives up after 10 s: "No internet connection. Check your connection and try again." |
+| SU-04 | `ali@` and `@gmail.com` were accepted (only checked for `@`) | Proper format check `name@domain.tld`, same as Login |
+| SU-05 | Any phone of 10+ characters was accepted | Exactly **11 digits** (e.g. `03001234567`); spaces and dashes are removed before saving |
+| SU-12 | Phone number (sometimes name) not saved after sign-up | A race: the login listener wrote a blank `users/{uid}` at the same moment as sign-up. It now uses a **transaction** that only creates the record if none exists, and sign-up **merges** (`update`) instead of replacing, so `claimedDeviceId` is never wiped |
+| SU-11 | Generic "Sign up failed" + Expo's red error box | Clear messages per Firebase error (email already used, invalid email, weak password, no internet); expected failures are logged quietly |
+| B12 | Login always said "Login failed" | Shows the real reason (e.g. "Invalid email or password", "Network error") |
+| HO-04 | No icon when the phone is offline | Orange **Wi-Fi-off** icon on the Geyser Status card |
+| SC-05 | Delete used the plain Android popup | App-style popup "Delete schedule?" with a red Delete button, plus an app-style "Delete failed" message |
+
+**Testing tips learned:**
+- **Test devices:** add an entry under `DEVICES` by hand (e.g. `TEST_GEYSER_01` with `isOn`, `target_Temp`, `current_Temp`, `mode`, and **no** `userId`). Each sign-up claims it; delete its `userId` to reuse it.
+- **Deleting a test account:** delete it in Firebase **Authentication → Users**. Deleting only `users/{uid}` in the database leaves the login working, and the app re-creates an empty profile on the next login.
+- **Expo Go can't reach the PC** ("This site can't be reached"): set the Wi-Fi to **Private** in Windows (or allow TCP port 8081 in the firewall), keep the phone on the same Wi-Fi, and scan the QR code inside Expo Go.
+
+**Still to test:** FP-03/05, ST-03, RU-11 to RU-13, SE-05/06, GE-07.

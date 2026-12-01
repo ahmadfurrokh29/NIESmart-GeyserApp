@@ -13,7 +13,7 @@ import {
     get,
     onValue,
     ref,
-    set,
+    runTransaction,
     update
 } from 'firebase/database';
 import React, { createContext, useContext, useEffect, useState } from 'react';
@@ -70,24 +70,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (firebaseUser) {
           const userRef = ref(database, `users/${firebaseUser.uid}`);
-          const snapshot = await get(userRef);
-          
-          if (snapshot.exists()) {
-            const userData = snapshot.val() as User;
-            console.log('AuthContext - User data loaded:', userData);
-            setUser(userData);
-          } else {
-            // Create user data if it doesn't exist
-            const newUserData: User = {
+
+          // Create a default record ONLY if none exists. A transaction never
+          // overwrites data: right after sign-up this runs at the same time
+          // as signup() writing the name and phone (SU-12), and a plain
+          // set() here used to wipe the phone number.
+          const result = await runTransaction(userRef, (current) =>
+            current ?? {
               email: firebaseUser.email || '',
-              phone: '', // Will be updated when user provides phone number
-              displayName: firebaseUser.displayName || 'User'
-            };
-            
-            console.log('AuthContext - Creating new user data:', newUserData);
-            await set(userRef, newUserData);
-            setUser(newUserData);
-          }
+              phone: '',
+              displayName: firebaseUser.displayName || 'User',
+            },
+          );
+          const userData = result.snapshot.val() as User | null;
+          if (userData) setUser(userData);
 
           // Set up real-time listener for user data changes
           userDataUnsubscribe = onValue(userRef, (snapshot) => {
@@ -167,7 +163,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.log('AuthContext - Attempting login for:', email);
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       console.log('AuthContext - Login successful');
-      
+
       // Fetch and set user data immediately after login
       const userRef = ref(database, `users/${userCredential.user.uid}`);
       const snapshot = await get(userRef);
@@ -181,11 +177,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.log('AuthContext - Login completed, device claiming will be handled by AppRouter');
 
     } catch (error: any) {
-      console.error('AuthContext - Login error:', error);
-      
+      console.log('AuthContext - Login refused:', error?.code);
+
       // Provide more specific error messages
       let errorMessage = 'Login failed. Please try again.';
-      
+
       if (error.code === 'auth/user-not-found') {
         errorMessage = 'No account found with this email address. Please sign up first.';
       } else if (error.code === 'auth/wrong-password') {
@@ -201,14 +197,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else if (error.code === 'auth/invalid-credential') {
         errorMessage = 'Invalid email or password. Please check your credentials.';
       }
-      
+
       throw new Error(errorMessage);
     }
   };
 
   const signup = async (email: string, password: string, displayName?: string, phone?: string): Promise<void> => {
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    
+    let userCredential;
+    try {
+      userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    } catch (error: any) {
+      // Expected failures: log quietly (console.error opens Expo's red error box).
+      console.log('AuthContext - Signup refused:', error?.code);
+      const messages: Record<string, string> = {
+        'auth/email-already-in-use': 'This email already has an account. Please log in instead.',
+        'auth/invalid-email': 'Invalid email address.',
+        'auth/weak-password': 'Password is too weak. Use at least 6 characters.',
+        'auth/network-request-failed': 'No internet connection. Please try again.',
+        'auth/too-many-requests': 'Too many attempts. Please try again later.',
+      };
+      throw new Error(messages[error?.code] ?? 'Sign up failed. Please try again.');
+    }
+
     // Update Firebase Auth profile
     if (displayName) {
       await updateProfile(userCredential.user, { displayName });
@@ -221,9 +231,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       displayName: displayName || 'User'
     };
 
-    console.log('AuthContext - Creating user with data:', userData);
+    // update() merges: it fills in name/phone over the default record without
+    // removing a claimedDeviceId that may already have been written.
     const userRef = ref(database, `users/${userCredential.user.uid}`);
-    await set(userRef, userData);
+    await update(userRef, userData);
 
     // Immediately handle any pending device claim saved before signup
     try {
@@ -237,7 +248,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const deviceSnapshot = await get(deviceRef);
         if (deviceSnapshot.exists()) {
           const deviceData = deviceSnapshot.val() as any;
-          if (!deviceData.userId) {
+          if (!deviceData.userId || deviceData.userId === userCredential.user.uid) {
             await Promise.all([
               update(userRef, { claimedDeviceId: pendingDeviceId }),
               update(deviceRef, { userId: userCredential.user.uid })
@@ -269,7 +280,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         userDataUnsubscribe();
         userDataUnsubscribe = null;
       }
-      
+
       // Remove this user's schedules saved on the phone (privacy).
       await stopLocalScheduler();
       stopUsageTracker();
@@ -277,7 +288,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Sign out from Firebase
       await firebaseSignOut(auth);
-      
+
       // Clear any pending device claim keys to avoid accidental claiming on next login
       try {
         const AsyncStorage = await import('@react-native-async-storage/async-storage');
@@ -289,7 +300,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Clear user state
       setUser(null);
-      
+
       console.log('AuthContext - User logged out successfully');
     } catch (error) {
       console.error('AuthContext - Logout error:', error);

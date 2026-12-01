@@ -9,6 +9,11 @@ import { GradientButton } from '../../components/GradientButton';
 import { gradients, theme } from '../../constants/theme';
 import { useAuth } from '../../contexts/AuthContext';
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^\d{11}$/;
+/** "0300-123 4567" -> "03001234567" */
+const cleanPhone = (phone: string) => phone.replace(/[\s-]/g, '');
+
 const SignUpScreen = () => {
   const router = useRouter();
   const { signup } = useAuth();
@@ -21,9 +26,7 @@ const SignUpScreen = () => {
     password: '',
     confirmPassword: '',
   });
-  
-  // Debug state changes
-  console.log('Signup screen - formData:', formData);
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -42,7 +45,8 @@ const SignUpScreen = () => {
       setAlertConfig(showError('Error', 'Enter your email'));
       return false;
     }
-    if (!formData.email.includes('@')) {
+    // SU-04: name@domain.tld, no spaces (same check as the Login screen).
+    if (!EMAIL_PATTERN.test(formData.email.trim())) {
       setAlertConfig(showError('Error', 'Invalid email'));
       return false;
     }
@@ -50,8 +54,9 @@ const SignUpScreen = () => {
       setAlertConfig(showError('Error', 'Enter your phone'));
       return false;
     }
-    if (formData.phone.trim().length < 10) {
-      setAlertConfig(showError('Error', 'Invalid phone'));
+    // SU-05: exactly 11 digits, e.g. 03001234567 (spaces and dashes ignored).
+    if (!PHONE_PATTERN.test(cleanPhone(formData.phone))) {
+      setAlertConfig(showError('Error', 'Phone number must be 11 digits, e.g. 03001234567'));
       return false;
     }
     if (formData.password.length < 6) {
@@ -86,14 +91,14 @@ const SignUpScreen = () => {
         formData.email.trim(),
         formData.password,
         formData.displayName.trim(),
-        formData.phone.trim()
+        cleanPhone(formData.phone)
       );
 
       console.log('SignUpScreen - Signup completed, redirecting to main app');
       // Redirect to main index - AppRouter will handle the rest
       router.replace('/');
     } catch (error: any) {
-      console.error('SignUpScreen - Signup failed:', error);
+      console.log('SignUpScreen - Signup failed:', error?.message);
       // Cleanup pending claim if we pre-stored and signup failed
       if (deviceId) {
         const AsyncStorage = await import('@react-native-async-storage/async-storage');
@@ -101,7 +106,7 @@ const SignUpScreen = () => {
         await AsyncStorage.default.removeItem('pendingDeviceName');
         console.log('SignUpScreen - Cleared pending device claim due to signup failure');
       }
-      setAlertConfig(showError('Error', 'Sign up failed'));
+      setAlertConfig(showError('Sign up failed', error?.message || 'Please try again.'));
     } finally {
       setLoading(false);
     }

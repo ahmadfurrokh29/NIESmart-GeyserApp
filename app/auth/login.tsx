@@ -50,7 +50,7 @@ const LoginScreen = () => {
     try {
       console.log('LoginScreen - Starting login process...');
       await login(trimmedEmail, trimmedPassword);
-      
+
       // Store device ID in AsyncStorage if provided, so we can claim it after login
       if (deviceId) {
         const AsyncStorage = await import('@react-native-async-storage/async-storage');
@@ -58,12 +58,11 @@ const LoginScreen = () => {
         await AsyncStorage.default.setItem('pendingDeviceName', 'My Smart Geyser');
         console.log('LoginScreen - Stored pending device claim:', deviceId);
       }
-      
+
       // No need to navigate - AppRouter will handle routing based on auth state
       console.log('LoginScreen - Login successful, AppRouter will handle navigation');
     } catch (error: any) {
-      console.error('LoginScreen - Login failed:', error.message);
-      setAlertConfig(showError('Error', 'Login failed'));
+      setAlertConfig(showError('Login failed', error?.message || 'Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -141,10 +140,10 @@ const LoginScreen = () => {
                   returnKeyType="done"
                 />
                 <Pressable onPress={() => setShowPassword(!showPassword)}>
-                  <MaterialCommunityIcons 
-                    name={showPassword ? "eye-off" : "eye"} 
-                    size={20} 
-                    color={theme.colors.textMuted} 
+                  <MaterialCommunityIcons
+                    name={showPassword ? "eye-off" : "eye"}
+                    size={20}
+                    color={theme.colors.textMuted}
                   />
                 </Pressable>
               </View>

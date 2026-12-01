@@ -69,20 +69,20 @@ export default function Index() {
   // Helper function to normalize mode case - now accepts both formats
   const normalizeMode = (mode: string): 'electric' | 'gas' | 'hybrid' => {
     if (!mode) return 'electric';
-    
+
     // Handle both capitalized and lowercase formats
     const modeLower = mode.toLowerCase();
-    
+
     // Check lowercase first
     if (modeLower === 'electric' || modeLower === 'gas' || modeLower === 'hybrid') {
       return modeLower;
     }
-    
+
     // Check exact matches for any case variations
     if (mode === 'Electric' || mode === 'ELECTRIC' || mode === 'electric') return 'electric';
     if (mode === 'Gas' || mode === 'GAS' || mode === 'gas') return 'gas';
     if (mode === 'Hybrid' || mode === 'HYBRID' || mode === 'hybrid') return 'hybrid';
-    
+
     // Default fallback
     console.warn('Index - Unknown mode format:', mode, 'falling back to electric');
     return 'electric';
@@ -118,15 +118,15 @@ export default function Index() {
   const getTimeAgo = (date: Date) => {
     const now = new Date();
     const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
-    
+
     if (diffInMinutes < 1) return 'Just now';
     if (diffInMinutes === 1) return '1 minute ago';
     if (diffInMinutes < 60) return `${diffInMinutes} minutes ago`;
-    
+
     const diffInHours = Math.floor(diffInMinutes / 60);
     if (diffInHours === 1) return '1 hour ago';
     if (diffInHours < 24) return `${diffInHours} hours ago`;
-    
+
     const diffInDays = Math.floor(diffInHours / 24);
     if (diffInDays === 1) return '1 day ago';
     return `${diffInDays} days ago`;
@@ -154,8 +154,8 @@ export default function Index() {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Image 
-              source={require('../../assets/images/nie-monogram.png')} 
+            <Image
+              source={require('../../assets/images/nie-monogram.png')}
               style={styles.logo}
               resizeMode="contain"
             />
@@ -165,7 +165,7 @@ export default function Index() {
             </View>
           </View>
           <View style={styles.headerActions}>
-            <Pressable 
+            <Pressable
               style={styles.notificationButton}
               onPress={() => router.push("/notifications")}
             >
@@ -199,7 +199,12 @@ export default function Index() {
             <View style={styles.statusOverlay}>
               <View style={styles.statusHeader}>
                 <Text style={styles.statusTitle}>Geyser Status</Text>
-                {/* Offline: no icons at all, since the geyser data may be out of date. */}
+                {/* Offline: only a Wi-Fi-off icon; mode icons are hidden since the geyser data may be out of date. */}
+                {!isOnline && (
+                  <View style={styles.statusIcons}>
+                    <MaterialCommunityIcons name="wifi-off" size={20} color={theme.colors.accent} accessibilityLabel="Phone is offline" />
+                  </View>
+                )}
                 {isOnline && (
                   <View style={styles.statusIcons}>
                     {/* Mode icon(s): only while the hardware says the geyser is really heating. */}
@@ -241,9 +246,9 @@ export default function Index() {
                       }
                     }}
                     thumbColor={isGeyserOn ? theme.colors.primary : theme.colors.textMuted}
-                    trackColor={{ 
-                      true: theme.colors.primary + '40', 
-                      false: theme.colors.surface 
+                    trackColor={{
+                      true: theme.colors.primary + '40',
+                      false: theme.colors.surface
                     }}
                   />
                 </View>
