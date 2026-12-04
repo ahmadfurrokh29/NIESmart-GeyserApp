@@ -25,6 +25,8 @@ Read both: Understanding.md for the parts that did not change (login, claiming, 
 14. [Home temperature dial](#14-home-temperature-dial)
 15. [Usage tracking (gas / electric time)](#15-usage-tracking-gas--electric-time)
 16. [Black-box testing and fixes](#16-black-box-testing-and-fixes)
+17. [Notifications and the high-temperature alarm](#17-notifications-and-the-high-temperature-alarm)
+18. [Energy Usage screen](#18-energy-usage-screen)
 
 ---
 
@@ -46,6 +48,9 @@ Read both: Understanding.md for the parts that did not change (login, claiming, 
 | Home dial | Current temperature only, decorative segments | **Target** in the centre, a **progress ring** filling up to the target, a dot and label for the **current** temperature ([§14](#14-home-temperature-dial)) |
 | Today's Usage card | Rough estimate saved on one phone | **Real gas and electric heating time**, from the hardware's `Heat_source` field, saved per day in Firebase `usage/` ([§15](#15-usage-tracking-gas--electric-time)) |
 | Profile name / password change | Showed "Success" but saved nothing | **Really saved** in Firebase ([§16](#16-black-box-testing-and-fixes)) |
+| Notifications | In-app notification list (bell on Home, Settings section) that did nothing useful | Removed. Only **two phone notifications**: "Geyser added successfully" (once) and a **High Temperature Warning** alarm above 100 °C with a full-screen warning, even when the app is closed ([§17](#17-notifications-and-the-high-temperature-alarm)) |
+| Permissions | Nothing asked on first install | A **permissions screen** on startup (notifications, full-screen alarm, battery, phone sleep settings) ([§17](#17-notifications-and-the-high-temperature-alarm)) |
+| Usage history | None | **Energy Usage** screen: Week / Month / Year charts, gas/electric split, comparison with the previous period ([§18](#18-energy-usage-screen)) |
 
 ---
 
@@ -177,6 +182,8 @@ The database rules are **deliberately left open for now**, until it is known how
 | `@schedules_outbox:{deviceId}` | Schedule changes made offline, sent when the connection is back |
 | `@local_scheduler_device` | Device the local scheduler runs for (needed by the background task) |
 | `@local_scheduler_last_run` | When the local scheduler last checked |
+| `@high_temp_alerted:{deviceId}` | The high-temperature alarm already fired and is waiting for the water to cool below 95 °C ([§17](#17-notifications-and-the-high-temperature-alarm)) |
+| `@permissions_setup_done` | The permissions screen was finished or skipped, so it isn't shown again |
 The old `@geyser_usage_tracking` key is no longer used: usage now lives in Firebase (`usage/`, see 5.5).
 
 ### 5.5 New branch: `usage/`
@@ -402,6 +409,17 @@ Also found and fixed: the Firebase device listener in `GeyserContext` was never 
 | [.npmrc](.npmrc) | `legacy-peer-deps=true`, needed by the EAS build server |
 | [docs/firebase/database.rules.live-backup.json](docs/firebase/database.rules.live-backup.json) | Backup of the live database rules |
 | [docs/old/README.md](docs/old/README.md) | Explains the old notes folder |
+| [services/notifications.ts](services/notifications.ts) | Notifee wrapper: channels, "Geyser added" notification, high-temperature alarm, permission checks |
+| [services/tempAlertMonitor.ts](services/tempAlertMonitor.ts) | Watches `current_Temp` and raises/clears the alarm |
+| [services/welcomeNotification.ts](services/welcomeNotification.ts) | Shows "Geyser added successfully" once per account |
+| [services/permissionsSetup.ts](services/permissionsSetup.ts) | Remembers whether the permissions screen was done |
+| [functions/src/tempAlertLogic.ts](functions/src/tempAlertLogic.ts), [tempAlertLogic.test.ts](functions/src/tempAlertLogic.test.ts) | Alarm rules (100 °C on, 95 °C reset, sensor-error check) + tests |
+| [app/high-temp-alert.tsx](app/high-temp-alert.tsx) | Red full-screen warning (TURN GEYSER OFF / I've checked it) |
+| [app/permissions.tsx](app/permissions.tsx) | First-start permissions screen |
+| [plugins/withHighTempAlarm.js](plugins/withHighTempAlarm.js) | Lets the warning screen show over the lock screen and wake the phone |
+| [functions/src/usageStats.ts](functions/src/usageStats.ts), [usageStats.test.ts](functions/src/usageStats.test.ts) | Week/month/year totals, averages and comparison + tests |
+| [components/UsageCharts.tsx](components/UsageCharts.tsx) | Stacked bar chart, area chart and donut (react-native-svg) |
+| [docs/testing/usage-test-data.json](docs/testing/usage-test-data.json) | Fake usage history for testing the charts ([§18](#18-energy-usage-screen)) |
 | `Updated_Understanding.md` | This file |
 
 **Changed files**
@@ -410,23 +428,26 @@ Also found and fixed: the Firebase device listener in `GeyserContext` was never 
 | --- | --- |
 | [services/scheduleService.ts](services/scheduleService.ts) | Rewritten: Firebase storage, offline cache + outbox, migration, end time, overlap check, time helpers, `clearLocalData` |
 | [app/settings/scheduling.tsx](app/settings/scheduling.tsx) | New schedule page |
-| [contexts/GeyserContext.tsx](contexts/GeyserContext.tsx) | Online state, offline guard, manual change clears the schedule, `Geyser_state`/`beforeSchedule`/`Heat_source` fields, scheduler and usage tracker start/stop, unclaim deletes `usage/`, listener leak fix |
+| [contexts/GeyserContext.tsx](contexts/GeyserContext.tsx) | Online state, offline guard, manual change clears the schedule, `Geyser_state`/`beforeSchedule`/`Heat_source` fields, scheduler and usage tracker start/stop, unclaim deletes `usage/`, listener leak fix; starts/stops the temperature alarm monitor and the "Geyser added" notification |
 | [contexts/AuthContext.tsx](contexts/AuthContext.tsx) | Logout stops the scheduler and usage tracker and clears local data; new `updateDisplayName` and `changePassword`; profile created with a transaction (no overwrite); clear sign-up/login error messages |
 | [app/claim-device.tsx](app/claim-device.tsx) | 10-second limit on the device check when offline |
 | [app/settings/scheduling.tsx](app/settings/scheduling.tsx) | App-style delete confirmation |
-| [app/_layout.tsx](app/_layout.tsx) | Removes old background tasks, registers the local scheduler task |
-| [app/(tabs)/index.tsx](app/(tabs)/index.tsx) | Wi-Fi/mode icons (orange Wi-Fi-off icon when offline), offline handling, new dial, Today's Usage card, sensor-error check |
+| [app/_layout.tsx](app/_layout.tsx) | Removes old background tasks, registers the local scheduler task; registers notification handlers and opens the warning screen |
+| [app/(tabs)/index.tsx](app/(tabs)/index.tsx) | Wi-Fi/mode icons (orange Wi-Fi-off icon when offline), offline handling, new dial, Today's Usage card, sensor-error check; bell and high-temperature banner removed; opens the permissions screen once |
 | [app/(tabs)/set_temp.tsx](app/(tabs)/set_temp.tsx) | Flicker fix, offline handling |
 | [app/(tabs)/mode.tsx](app/(tabs)/mode.tsx) | Offline handling; unapplied choice is reset when leaving the tab; "Current Mode" shows the saved mode |
 | [app/auth/login.tsx](app/auth/login.tsx), [app/auth/signup.tsx](app/auth/signup.tsx) | Scroll above the keyboard; login no longer logs the password; email and 11-digit phone checks; real error messages |
 | [app/settings/profile.tsx](app/settings/profile.tsx) | Name is really saved; app-style popups; hook-order crash fix |
 | [app/settings/change_password.tsx](app/settings/change_password.tsx) | Password is really changed (checks the current one first) |
 | [components/ScheduleEditorSheet.tsx](components/ScheduleEditorSheet.tsx) | Blocks exact duplicate schedules |
-| [app/(tabs)/settings.tsx](app/(tabs)/settings.tsx) | Logout warning for unsynced changes |
+| [app/(tabs)/settings.tsx](app/(tabs)/settings.tsx) | Logout warning for unsynced changes; Notifications item removed; new **Energy Usage** item |
 | [app/geyser-management.tsx](app/geyser-management.tsx) | Missing import |
 | [components/GradientButton.tsx](components/GradientButton.tsx) | One-line, shrink-to-fit text |
-| [app.json](app.json) | Background service + notification permissions, plugin, linked to the new Expo account |
-| [package.json](package.json), [package-lock.json](package-lock.json) | Added `react-native-background-actions` |
+| [app.json](app.json) | Background service + notification permissions, plugin, linked to the new Expo account; `USE_FULL_SCREEN_INTENT` permission and the `withHighTempAlarm` plugin |
+| [app/settings/energy.tsx](app/settings/energy.tsx) | Rewritten as the Energy Usage screen |
+| [components/TodayUsageCard.tsx](components/TodayUsageCard.tsx) | Tapping it opens Energy Usage; ⚡ is now blue |
+| [app/quickActions/[id].tsx](app/quickActions/[id].tsx) | Notifications entry removed |
+| [package.json](package.json), [package-lock.json](package-lock.json) | Added `react-native-background-actions` and `@notifee/react-native` |
 | [tsconfig.json](tsconfig.json), [eslint.config.js](eslint.config.js) | Exclude `functions/` |
 | [.gitignore](.gitignore) | Ignore the generated `/android` and `/ios` folders |
 
@@ -440,6 +461,7 @@ Also found and fixed: the Firebase device listener in `GeyserContext` was never 
 | `services/usageService.ts` | Old phone-only usage estimate, replaced by `usageTracker.ts` |
 | `components/BackgroundScheduleTest.tsx` | Test screen for the old scheduler |
 | `app/settings/scheduling/create.tsx` | Replaced by the bottom sheet |
+| `app/notifications.tsx`, `app/settings/notifications.tsx` | In-app notification list and settings, no longer wanted |
 | `android/` (whole folder) | Old generated native project; it stopped `app.json` changes from reaching the APK. Now generated by EAS on every build and listed in `.gitignore`. |
 | 20 old `.md` notes in the root | Moved to `docs/old/` |
 
@@ -478,7 +500,7 @@ npx eas-cli@latest build --platform android --profile preview
    - schedules **inside the ESP32** with a real-time clock (works even without internet).
 5. **Remaining bugs:** B1, B2 (login not kept), feedback form does not send. (The `-127` / `++187°C` temperature display is fixed: impossible readings now show `--`. B12 and SU-11 are fixed, see §16.)
 6. **Testing still to do:** the untested rows in the test sheet (§16).
-7. **Planned features:** monthly usage screen (tap the Today's Usage card), a real "My Geyser" screen, optional "Delete my account" button (removes the login, profile and device link together), optional clean-up of old usage days.
+7. **Planned features:** in-app update button (EAS Update + Firebase `appConfig`), a real "My Geyser" screen, optional "Delete my account" button (removes the login, profile and device link together), optional clean-up of old usage days.
 8. **Docs:** update [README.md](README.md) with the scheduling and APK sections above.
 
 ---
@@ -503,7 +525,7 @@ File: [components/TemperatureDial.tsx](components/TemperatureDial.tsx), used on 
 | Geyser **OFF** | Current temperature, "Current" | Grey, no dot |
 | **Sensor error** (missing, below −20 °C or above 150 °C, e.g. `-127`) | `--` | Empty |
 
-The high-temperature alert only uses valid readings.
+The high-temperature alarm only uses valid readings ([§17](#17-notifications-and-the-high-temperature-alarm)).
 
 ---
 
@@ -576,3 +598,69 @@ Also: the login screen no longer writes the password to the console log.
 - **Expo Go can't reach the PC** ("This site can't be reached"): set the Wi-Fi to **Private** in Windows (or allow TCP port 8081 in the firewall), keep the phone on the same Wi-Fi, and scan the QR code inside Expo Go.
 
 **Still to test:** FP-03/05, ST-03, RU-11 to RU-13, SE-05/06, GE-07.
+
+---
+
+## 17. Notifications and the high-temperature alarm
+
+The old **in-app** notifications were removed: the bell on Home, the Notifications screen, the Notifications item in Settings and its Quick Action. The high-temperature banner on the Home card was removed too.
+
+The phone now shows only **two notifications**, raised **by the app itself** on the phone (no server, no push service). They use [Notifee](https://notifee.app) (`@notifee/react-native`), so they only work in the **APK**, not in Expo Go.
+
+| Notification | When | How it looks |
+| --- | --- | --- |
+| **Geyser Added Successfully** | Once per account, the first time a geyser is claimed and notifications are allowed (`users/{uid}/geyserAddedNotified` marks it as done) | Normal notification (`geyser-info` channel) |
+| **⚠️ High Temperature Warning** | `current_Temp` goes **above 100 °C** (it means the geyser is malfunctioning) | Alarm (`high-temp-alarm` channel): **full-screen** red warning screen, even over the lock screen, wakes the screen, **looping alarm sound** until answered |
+
+**Warning screen** ([app/high-temp-alert.tsx](app/high-temp-alert.tsx)): pulsing icon, live temperature, two buttons:
+- **TURN GEYSER OFF** sets `isOn = false` (the ESP32 must react to it);
+- **I've checked it** closes the screen.
+
+The Back button is blocked, so one of the two must be pressed.
+
+**Alarm rules** ([functions/src/tempAlertLogic.ts](functions/src/tempAlertLogic.ts), with tests):
+- above **100 °C** → alarm, **once**;
+- no new alarm until the water has cooled **below 95 °C**, even after "I've checked it" (saved in `@high_temp_alerted:{deviceId}`, so restarting the app doesn't ring again);
+- sensor errors (missing, below −20 °C, above 150 °C, e.g. `-127`) are ignored.
+
+**Who watches the temperature:** [services/tempAlertMonitor.ts](services/tempAlertMonitor.ts), started with the claimed device in GeyserContext and stopped on logout or unclaim. Like the usage tracker, it keeps running with the app closed in our APK (the scheduler's background service keeps the JavaScript alive). If the phone **force-stops** the app, nothing can warn: that is why the permissions screen asks for battery "Unrestricted".
+
+> **Safety:** the app alarm is a warning only. The ESP32 must have **its own cut-off** for over-temperature.
+
+**Permissions screen** ([app/permissions.tsx](app/permissions.tsx)): shown once after login (until finished or skipped; `@permissions_setup_done`). Each step shows ✅ when done:
+1. **Notifications** (Android 13+ asks);
+2. **Full-screen alarm** (Android 14+ has a separate setting for it);
+3. **Battery: Unrestricted**, so Android doesn't stop the app in the background;
+4. **Phone's own sleeping-apps list** (Xiaomi, Oppo, Vivo, Samsung…), only when the phone has one.
+
+The [plugins/withHighTempAlarm.js](plugins/withHighTempAlarm.js) config plugin sets `showWhenLocked` and `turnScreenOn` on the main activity, so the warning screen can appear over the lock screen.
+
+**How to test:** in Firebase, set `DEVICES/{id}/current_Temp` to `"105"` (app open, in the background, or closed). Set it to `"90"` to arm it again.
+
+---
+
+## 18. Energy Usage screen
+
+Open it by tapping the **Today's Usage** card on Home, or **Settings → Geyser → Energy Usage**. File: [app/settings/energy.tsx](app/settings/energy.tsx).
+
+| Part | What it shows |
+| --- | --- |
+| **Week / Month / Year** switch | Weeks run Monday to Sunday |
+| ◀ title ▶ | Go back to earlier periods (not into the future) |
+| **Totals card** | Donut (gas / electric share), gas and electric time with %, total, average per day (Week, Month) or per month (Year) |
+| **Comparison** | "↑ 12% more than last week so far" (red) / "↓ … less" (green) / "About the same" (within 2 %). A period still running is compared with the **same stretch** of the previous one (e.g. Mon–Wed vs last Mon–Wed) |
+| **Chart** | Week and Month: **stacked bars**. Year: **stacked area chart** (stops at the current month). Tap a bar or month for its numbers |
+| **List** | "By day" / "By month", newest first |
+
+- **Colours:** gas **orange** `#FB923C`, electric **blue** `#60A5FA` (the Home ⚡ is now blue too).
+- **Y axis:** minutes below one hour, otherwise hours.
+- **Data:** `usage/{deviceId}/days` (see [§15](#15-usage-tracking-gas--electric-time)), plus the session still running today. Only the dates needed are loaded.
+
+| File | Job |
+| --- | --- |
+| [functions/src/usageStats.ts](functions/src/usageStats.ts) | Periods, totals, averages, comparison (no Firebase code, tested) |
+| [components/UsageCharts.tsx](components/UsageCharts.tsx) | `UsageBarChart`, `UsageAreaChart`, `UsageDonut`, drawn with `react-native-svg` (no new chart library) |
+
+**Test data:** [docs/testing/usage-test-data.json](docs/testing/usage-test-data.json) holds 348 days of fake usage (2025-11-01 to 2026-12-02, more in winter). In the Firebase console, open `usage/{deviceId}/days`, then ⋮ → **Import JSON**.
+
+> ⚠️ Import **replaces** everything under `days`, including real usage. Use a test device.

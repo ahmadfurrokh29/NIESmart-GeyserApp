@@ -20,10 +20,11 @@ import { useAuth } from '../../contexts/AuthContext';
 const ACCOUNT_SETTINGS = [
   { key: 'profile', label: 'Profile Settings', icon: 'account', desc: 'Manage your account' },
   { key: 'change_password', label: 'Security', icon: 'shield-lock', desc: 'Password & security' },
-  { key: 'notifications', label: 'Notifications', icon: 'bell-ring', desc: 'Alert preferences' },
 ] as const;
 
-
+const GEYSER_SETTINGS = [
+  { key: 'energy', label: 'Energy Usage', icon: 'chart-bar', desc: 'Gas & electric heating time' },
+] as const;
 
 const SUPPORT_SETTINGS = [
   { key: 'about', label: 'About App', icon: 'information', desc: 'Version & info' },
@@ -60,9 +61,9 @@ const SettingsScreen = () => {
   };
 
   const renderSettingItem = (item: any, showToggle = false, toggleValue?: boolean, onToggle?: (value: boolean) => void) => (
-    <Pressable 
+    <Pressable
       key={item.key}
-      style={styles.settingItem} 
+      style={styles.settingItem}
       onPress={() => showToggle ? onToggle?.(!toggleValue) : handlePress(item.key)}
     >
       <View style={styles.settingLeft}>
@@ -78,22 +79,22 @@ const SettingsScreen = () => {
           <Text style={styles.settingDesc}>{item.desc}</Text>
         </View>
       </View>
-      
+
       {showToggle ? (
         <Switch
           value={toggleValue}
           onValueChange={onToggle}
           thumbColor={toggleValue ? theme.colors.primary : theme.colors.textMuted}
-          trackColor={{ 
-            true: theme.colors.primary + '40', 
-            false: theme.colors.surface 
+          trackColor={{
+            true: theme.colors.primary + '40',
+            false: theme.colors.surface
           }}
         />
       ) : (
-        <MaterialCommunityIcons 
-          name="chevron-right" 
-          size={20} 
-          color={theme.colors.textMuted} 
+        <MaterialCommunityIcons
+          name="chevron-right"
+          size={20}
+          color={theme.colors.textMuted}
         />
       )}
     </Pressable>
@@ -132,6 +133,12 @@ const SettingsScreen = () => {
         <DarkCard style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Account</Text>
           {ACCOUNT_SETTINGS.map(item => renderSettingItem(item))}
+        </DarkCard>
+
+        {/* Geyser */}
+        <DarkCard style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>Geyser</Text>
+          {GEYSER_SETTINGS.map(item => renderSettingItem(item))}
         </DarkCard>
 
 

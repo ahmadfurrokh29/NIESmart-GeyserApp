@@ -37,7 +37,8 @@
         "FOREGROUND_SERVICE",
         "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
         "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.USE_FULL_SCREEN_INTENT"
       ],
       "package": "com.hassan5566.smartiotgeyser",
       "versionCode": 1,
@@ -62,7 +63,8 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "./plugins/withBackgroundActions"
+      "./plugins/withBackgroundActions",
+      "./plugins/withHighTempAlarm"
     ],
     "experiments": {
       "typedRoutes": true

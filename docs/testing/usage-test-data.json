@@ -1,0 +1,1242 @@
+{
+  "2025-11-01": {
+    "gasSeconds": 5160,
+    "electricSeconds": 3000
+  },
+  "2025-11-02": {
+    "gasSeconds": 6900,
+    "electricSeconds": 660
+  },
+  "2025-11-04": {
+    "gasSeconds": 2220,
+    "electricSeconds": 3060
+  },
+  "2025-11-05": {
+    "gasSeconds": 2760
+  },
+  "2025-11-07": {
+    "gasSeconds": 6540,
+    "electricSeconds": 1920
+  },
+  "2025-11-08": {
+    "gasSeconds": 8400
+  },
+  "2025-11-09": {
+    "gasSeconds": 9600,
+    "electricSeconds": 480
+  },
+  "2025-11-10": {
+    "gasSeconds": 4980
+  },
+  "2025-11-11": {
+    "gasSeconds": 3900,
+    "electricSeconds": 1200
+  },
+  "2025-11-12": {
+    "electricSeconds": 2400
+  },
+  "2025-11-13": {
+    "gasSeconds": 5400,
+    "electricSeconds": 3540
+  },
+  "2025-11-14": {
+    "gasSeconds": 6420,
+    "electricSeconds": 3960
+  },
+  "2025-11-15": {
+    "gasSeconds": 8460
+  },
+  "2025-11-17": {
+    "gasSeconds": 180
+  },
+  "2025-11-18": {
+    "gasSeconds": 1860
+  },
+  "2025-11-19": {
+    "gasSeconds": 5640,
+    "electricSeconds": 3480
+  },
+  "2025-11-20": {
+    "gasSeconds": 4740
+  },
+  "2025-11-21": {
+    "gasSeconds": 600,
+    "electricSeconds": 4200
+  },
+  "2025-11-22": {
+    "gasSeconds": 8100
+  },
+  "2025-11-23": {
+    "gasSeconds": 720
+  },
+  "2025-11-24": {
+    "gasSeconds": 2760,
+    "electricSeconds": 4320
+  },
+  "2025-11-25": {
+    "gasSeconds": 2940,
+    "electricSeconds": 2700
+  },
+  "2025-11-26": {
+    "gasSeconds": 180,
+    "electricSeconds": 1860
+  },
+  "2025-11-27": {
+    "gasSeconds": 1320,
+    "electricSeconds": 2280
+  },
+  "2025-11-28": {
+    "gasSeconds": 4800,
+    "electricSeconds": 1800
+  },
+  "2025-11-29": {
+    "gasSeconds": 120
+  },
+  "2025-11-30": {
+    "gasSeconds": 2880,
+    "electricSeconds": 3540
+  },
+  "2025-12-01": {
+    "gasSeconds": 780,
+    "electricSeconds": 2520
+  },
+  "2025-12-02": {
+    "gasSeconds": 960
+  },
+  "2025-12-03": {
+    "gasSeconds": 5160,
+    "electricSeconds": 3360
+  },
+  "2025-12-04": {
+    "gasSeconds": 6660
+  },
+  "2025-12-05": {
+    "gasSeconds": 3540
+  },
+  "2025-12-06": {
+    "gasSeconds": 3420,
+    "electricSeconds": 2220
+  },
+  "2025-12-09": {
+    "gasSeconds": 3420,
+    "electricSeconds": 120
+  },
+  "2025-12-10": {
+    "gasSeconds": 7200,
+    "electricSeconds": 2700
+  },
+  "2025-12-11": {
+    "gasSeconds": 3540,
+    "electricSeconds": 1020
+  },
+  "2025-12-12": {
+    "gasSeconds": 720
+  },
+  "2025-12-13": {
+    "gasSeconds": 6360
+  },
+  "2025-12-14": {
+    "gasSeconds": 2880,
+    "electricSeconds": 3840
+  },
+  "2025-12-15": {
+    "gasSeconds": 480,
+    "electricSeconds": 3300
+  },
+  "2025-12-16": {
+    "gasSeconds": 1860,
+    "electricSeconds": 4080
+  },
+  "2025-12-17": {
+    "gasSeconds": 240
+  },
+  "2025-12-18": {
+    "gasSeconds": 3480
+  },
+  "2025-12-19": {
+    "gasSeconds": 2040
+  },
+  "2025-12-20": {
+    "gasSeconds": 3420
+  },
+  "2025-12-21": {
+    "gasSeconds": 120,
+    "electricSeconds": 300
+  },
+  "2025-12-22": {
+    "gasSeconds": 1500,
+    "electricSeconds": 1380
+  },
+  "2025-12-23": {
+    "gasSeconds": 4200,
+    "electricSeconds": 3000
+  },
+  "2025-12-24": {
+    "gasSeconds": 5160,
+    "electricSeconds": 1320
+  },
+  "2025-12-25": {
+    "gasSeconds": 6060,
+    "electricSeconds": 1680
+  },
+  "2025-12-28": {
+    "gasSeconds": 5580,
+    "electricSeconds": 3900
+  },
+  "2025-12-29": {
+    "gasSeconds": 6420,
+    "electricSeconds": 240
+  },
+  "2025-12-30": {
+    "gasSeconds": 3060
+  },
+  "2025-12-31": {
+    "gasSeconds": 5220,
+    "electricSeconds": 3660
+  },
+  "2026-01-01": {
+    "gasSeconds": 5100
+  },
+  "2026-01-02": {
+    "gasSeconds": 4320
+  },
+  "2026-01-03": {
+    "gasSeconds": 1680
+  },
+  "2026-01-04": {
+    "gasSeconds": 7020
+  },
+  "2026-01-05": {
+    "gasSeconds": 5280
+  },
+  "2026-01-07": {
+    "gasSeconds": 5760
+  },
+  "2026-01-08": {
+    "gasSeconds": 5280,
+    "electricSeconds": 2700
+  },
+  "2026-01-09": {
+    "gasSeconds": 5100
+  },
+  "2026-01-12": {
+    "gasSeconds": 4020
+  },
+  "2026-01-13": {
+    "gasSeconds": 5280,
+    "electricSeconds": 420
+  },
+  "2026-01-14": {
+    "gasSeconds": 3240,
+    "electricSeconds": 720
+  },
+  "2026-01-15": {
+    "gasSeconds": 6540,
+    "electricSeconds": 3780
+  },
+  "2026-01-16": {
+    "gasSeconds": 5340
+  },
+  "2026-01-17": {
+    "gasSeconds": 5220,
+    "electricSeconds": 1320
+  },
+  "2026-01-18": {
+    "gasSeconds": 7020,
+    "electricSeconds": 300
+  },
+  "2026-01-20": {
+    "gasSeconds": 2340
+  },
+  "2026-01-21": {
+    "gasSeconds": 4800
+  },
+  "2026-01-22": {
+    "gasSeconds": 4440,
+    "electricSeconds": 1020
+  },
+  "2026-01-23": {
+    "gasSeconds": 3480
+  },
+  "2026-01-24": {
+    "gasSeconds": 7320,
+    "electricSeconds": 240
+  },
+  "2026-01-25": {
+    "gasSeconds": 8640,
+    "electricSeconds": 2820
+  },
+  "2026-01-26": {
+    "gasSeconds": 780,
+    "electricSeconds": 2700
+  },
+  "2026-01-27": {
+    "gasSeconds": 1980,
+    "electricSeconds": 1860
+  },
+  "2026-01-28": {
+    "gasSeconds": 6300,
+    "electricSeconds": 240
+  },
+  "2026-01-29": {
+    "gasSeconds": 7440
+  },
+  "2026-01-30": {
+    "gasSeconds": 4860
+  },
+  "2026-01-31": {
+    "gasSeconds": 2640,
+    "electricSeconds": 2280
+  },
+  "2026-02-01": {
+    "gasSeconds": 5580
+  },
+  "2026-02-02": {
+    "gasSeconds": 4860,
+    "electricSeconds": 2700
+  },
+  "2026-02-03": {
+    "gasSeconds": 5580,
+    "electricSeconds": 4140
+  },
+  "2026-02-04": {
+    "gasSeconds": 7200
+  },
+  "2026-02-05": {
+    "gasSeconds": 1020,
+    "electricSeconds": 1680
+  },
+  "2026-02-06": {
+    "gasSeconds": 180
+  },
+  "2026-02-07": {
+    "gasSeconds": 9300
+  },
+  "2026-02-08": {
+    "gasSeconds": 3120,
+    "electricSeconds": 1320
+  },
+  "2026-02-10": {
+    "gasSeconds": 1980,
+    "electricSeconds": 3300
+  },
+  "2026-02-11": {
+    "gasSeconds": 1500
+  },
+  "2026-02-12": {
+    "gasSeconds": 1920,
+    "electricSeconds": 780
+  },
+  "2026-02-13": {
+    "gasSeconds": 7440
+  },
+  "2026-02-14": {
+    "gasSeconds": 8640,
+    "electricSeconds": 1560
+  },
+  "2026-02-15": {
+    "gasSeconds": 9480
+  },
+  "2026-02-16": {
+    "gasSeconds": 1020,
+    "electricSeconds": 2460
+  },
+  "2026-02-18": {
+    "gasSeconds": 840
+  },
+  "2026-02-19": {
+    "gasSeconds": 6720
+  },
+  "2026-02-20": {
+    "gasSeconds": 2580,
+    "electricSeconds": 2580
+  },
+  "2026-02-21": {
+    "gasSeconds": 3600,
+    "electricSeconds": 540
+  },
+  "2026-02-22": {
+    "gasSeconds": 8100
+  },
+  "2026-02-23": {
+    "gasSeconds": 2460
+  },
+  "2026-02-24": {
+    "gasSeconds": 2580,
+    "electricSeconds": 3240
+  },
+  "2026-02-25": {
+    "gasSeconds": 4860,
+    "electricSeconds": 4200
+  },
+  "2026-02-26": {
+    "gasSeconds": 6780
+  },
+  "2026-02-28": {
+    "gasSeconds": 3240,
+    "electricSeconds": 360
+  },
+  "2026-03-01": {
+    "gasSeconds": 2940,
+    "electricSeconds": 2340
+  },
+  "2026-03-02": {
+    "gasSeconds": 4260
+  },
+  "2026-03-03": {
+    "gasSeconds": 4560,
+    "electricSeconds": 780
+  },
+  "2026-03-04": {
+    "gasSeconds": 2220,
+    "electricSeconds": 1140
+  },
+  "2026-03-06": {
+    "gasSeconds": 3420,
+    "electricSeconds": 1860
+  },
+  "2026-03-07": {
+    "gasSeconds": 5400
+  },
+  "2026-03-08": {
+    "gasSeconds": 3600,
+    "electricSeconds": 780
+  },
+  "2026-03-10": {
+    "gasSeconds": 4620,
+    "electricSeconds": 1800
+  },
+  "2026-03-12": {
+    "gasSeconds": 1500,
+    "electricSeconds": 2520
+  },
+  "2026-03-13": {
+    "gasSeconds": 3240
+  },
+  "2026-03-14": {
+    "gasSeconds": 2100
+  },
+  "2026-03-15": {
+    "gasSeconds": 4560,
+    "electricSeconds": 1080
+  },
+  "2026-03-17": {
+    "gasSeconds": 3840
+  },
+  "2026-03-18": {
+    "gasSeconds": 4080,
+    "electricSeconds": 1140
+  },
+  "2026-03-19": {
+    "gasSeconds": 840
+  },
+  "2026-03-20": {
+    "gasSeconds": 1380,
+    "electricSeconds": 780
+  },
+  "2026-03-21": {
+    "gasSeconds": 5940,
+    "electricSeconds": 1680
+  },
+  "2026-03-22": {
+    "gasSeconds": 3240,
+    "electricSeconds": 960
+  },
+  "2026-03-23": {
+    "gasSeconds": 2220
+  },
+  "2026-03-24": {
+    "gasSeconds": 2100
+  },
+  "2026-03-25": {
+    "gasSeconds": 1680
+  },
+  "2026-03-26": {
+    "gasSeconds": 480
+  },
+  "2026-03-28": {
+    "gasSeconds": 2640,
+    "electricSeconds": 1200
+  },
+  "2026-03-29": {
+    "gasSeconds": 4740
+  },
+  "2026-03-30": {
+    "gasSeconds": 3960,
+    "electricSeconds": 1500
+  },
+  "2026-03-31": {
+    "gasSeconds": 2520,
+    "electricSeconds": 2040
+  },
+  "2026-04-01": {
+    "gasSeconds": 1800
+  },
+  "2026-04-02": {
+    "gasSeconds": 600
+  },
+  "2026-04-03": {
+    "gasSeconds": 1980
+  },
+  "2026-04-04": {
+    "gasSeconds": 60,
+    "electricSeconds": 240
+  },
+  "2026-04-05": {
+    "gasSeconds": 2400,
+    "electricSeconds": 840
+  },
+  "2026-04-07": {
+    "gasSeconds": 180,
+    "electricSeconds": 900
+  },
+  "2026-04-08": {
+    "gasSeconds": 1980,
+    "electricSeconds": 660
+  },
+  "2026-04-09": {
+    "gasSeconds": 1920
+  },
+  "2026-04-10": {
+    "gasSeconds": 1620,
+    "electricSeconds": 1020
+  },
+  "2026-04-11": {
+    "gasSeconds": 1380,
+    "electricSeconds": 840
+  },
+  "2026-04-12": {
+    "gasSeconds": 2100,
+    "electricSeconds": 960
+  },
+  "2026-04-13": {
+    "gasSeconds": 1980,
+    "electricSeconds": 240
+  },
+  "2026-04-14": {
+    "gasSeconds": 780,
+    "electricSeconds": 660
+  },
+  "2026-04-15": {
+    "gasSeconds": 180,
+    "electricSeconds": 1140
+  },
+  "2026-04-16": {
+    "gasSeconds": 1380
+  },
+  "2026-04-17": {
+    "gasSeconds": 1860,
+    "electricSeconds": 1200
+  },
+  "2026-04-18": {
+    "gasSeconds": 600,
+    "electricSeconds": 300
+  },
+  "2026-04-19": {
+    "gasSeconds": 2220
+  },
+  "2026-04-20": {
+    "gasSeconds": 480
+  },
+  "2026-04-21": {
+    "gasSeconds": 1320,
+    "electricSeconds": 1080
+  },
+  "2026-04-22": {
+    "gasSeconds": 1920
+  },
+  "2026-04-23": {
+    "gasSeconds": 1440,
+    "electricSeconds": 900
+  },
+  "2026-04-24": {
+    "gasSeconds": 1080,
+    "electricSeconds": 720
+  },
+  "2026-04-25": {
+    "gasSeconds": 960,
+    "electricSeconds": 900
+  },
+  "2026-04-26": {
+    "gasSeconds": 1020
+  },
+  "2026-04-27": {
+    "gasSeconds": 1020
+  },
+  "2026-04-28": {
+    "gasSeconds": 1020
+  },
+  "2026-04-29": {
+    "gasSeconds": 240
+  },
+  "2026-04-30": {
+    "gasSeconds": 1980,
+    "electricSeconds": 1140
+  },
+  "2026-05-02": {
+    "gasSeconds": 1560
+  },
+  "2026-05-03": {
+    "gasSeconds": 2220
+  },
+  "2026-05-04": {
+    "gasSeconds": 1980,
+    "electricSeconds": 600
+  },
+  "2026-05-05": {
+    "gasSeconds": 1260,
+    "electricSeconds": 660
+  },
+  "2026-05-06": {
+    "gasSeconds": 360,
+    "electricSeconds": 180
+  },
+  "2026-05-07": {
+    "gasSeconds": 1020,
+    "electricSeconds": 840
+  },
+  "2026-05-09": {
+    "gasSeconds": 360,
+    "electricSeconds": 660
+  },
+  "2026-05-10": {
+    "gasSeconds": 1260
+  },
+  "2026-05-11": {
+    "gasSeconds": 60,
+    "electricSeconds": 960
+  },
+  "2026-05-12": {
+    "gasSeconds": 1800
+  },
+  "2026-05-13": {
+    "gasSeconds": 1980
+  },
+  "2026-05-14": {
+    "gasSeconds": 1500,
+    "electricSeconds": 120
+  },
+  "2026-05-16": {
+    "gasSeconds": 120
+  },
+  "2026-05-17": {
+    "gasSeconds": 60
+  },
+  "2026-05-18": {
+    "gasSeconds": 660
+  },
+  "2026-05-19": {
+    "gasSeconds": 2160,
+    "electricSeconds": 540
+  },
+  "2026-05-20": {
+    "gasSeconds": 1740,
+    "electricSeconds": 300
+  },
+  "2026-05-21": {
+    "gasSeconds": 1080
+  },
+  "2026-05-22": {
+    "gasSeconds": 420
+  },
+  "2026-05-24": {
+    "gasSeconds": 1260
+  },
+  "2026-05-25": {
+    "gasSeconds": 720,
+    "electricSeconds": 1080
+  },
+  "2026-05-26": {
+    "gasSeconds": 2100
+  },
+  "2026-05-27": {
+    "gasSeconds": 600,
+    "electricSeconds": 60
+  },
+  "2026-05-28": {
+    "gasSeconds": 1080,
+    "electricSeconds": 900
+  },
+  "2026-05-29": {
+    "gasSeconds": 1260,
+    "electricSeconds": 1140
+  },
+  "2026-05-30": {
+    "gasSeconds": 300,
+    "electricSeconds": 240
+  },
+  "2026-05-31": {
+    "gasSeconds": 2700
+  },
+  "2026-06-01": {
+    "gasSeconds": 1020,
+    "electricSeconds": 240
+  },
+  "2026-06-02": {
+    "gasSeconds": 2100
+  },
+  "2026-06-03": {
+    "gasSeconds": 240,
+    "electricSeconds": 600
+  },
+  "2026-06-04": {
+    "gasSeconds": 1560
+  },
+  "2026-06-05": {
+    "gasSeconds": 1920
+  },
+  "2026-06-08": {
+    "gasSeconds": 1140,
+    "electricSeconds": 960
+  },
+  "2026-06-09": {
+    "gasSeconds": 1980
+  },
+  "2026-06-10": {
+    "gasSeconds": 120,
+    "electricSeconds": 480
+  },
+  "2026-06-12": {
+    "gasSeconds": 840,
+    "electricSeconds": 420
+  },
+  "2026-06-13": {
+    "gasSeconds": 1440,
+    "electricSeconds": 420
+  },
+  "2026-06-15": {
+    "gasSeconds": 420,
+    "electricSeconds": 420
+  },
+  "2026-06-18": {
+    "gasSeconds": 2160
+  },
+  "2026-06-21": {
+    "gasSeconds": 2220,
+    "electricSeconds": 480
+  },
+  "2026-06-22": {
+    "gasSeconds": 1800
+  },
+  "2026-06-23": {
+    "gasSeconds": 1800
+  },
+  "2026-06-24": {
+    "gasSeconds": 120,
+    "electricSeconds": 960
+  },
+  "2026-06-25": {
+    "gasSeconds": 660,
+    "electricSeconds": 900
+  },
+  "2026-06-26": {
+    "gasSeconds": 2040,
+    "electricSeconds": 780
+  },
+  "2026-06-27": {
+    "gasSeconds": 1620,
+    "electricSeconds": 780
+  },
+  "2026-06-28": {
+    "gasSeconds": 2280
+  },
+  "2026-06-30": {
+    "gasSeconds": 600
+  },
+  "2026-07-01": {
+    "gasSeconds": 1140,
+    "electricSeconds": 840
+  },
+  "2026-07-02": {
+    "gasSeconds": 420
+  },
+  "2026-07-03": {
+    "gasSeconds": 1740
+  },
+  "2026-07-04": {
+    "gasSeconds": 360
+  },
+  "2026-07-05": {
+    "gasSeconds": 1200
+  },
+  "2026-07-06": {
+    "gasSeconds": 2100
+  },
+  "2026-07-07": {
+    "gasSeconds": 180
+  },
+  "2026-07-08": {
+    "gasSeconds": 1620,
+    "electricSeconds": 1140
+  },
+  "2026-07-09": {
+    "gasSeconds": 60,
+    "electricSeconds": 900
+  },
+  "2026-07-10": {
+    "gasSeconds": 2100,
+    "electricSeconds": 1140
+  },
+  "2026-07-11": {
+    "gasSeconds": 300,
+    "electricSeconds": 360
+  },
+  "2026-07-12": {
+    "gasSeconds": 2700,
+    "electricSeconds": 360
+  },
+  "2026-07-14": {
+    "gasSeconds": 1320,
+    "electricSeconds": 60
+  },
+  "2026-07-15": {
+    "gasSeconds": 360,
+    "electricSeconds": 1080
+  },
+  "2026-07-16": {
+    "gasSeconds": 1740,
+    "electricSeconds": 660
+  },
+  "2026-07-17": {
+    "gasSeconds": 360,
+    "electricSeconds": 1140
+  },
+  "2026-07-18": {
+    "gasSeconds": 1560,
+    "electricSeconds": 1020
+  },
+  "2026-07-19": {
+    "gasSeconds": 2760,
+    "electricSeconds": 60
+  },
+  "2026-07-20": {
+    "gasSeconds": 1140
+  },
+  "2026-07-21": {
+    "gasSeconds": 1920,
+    "electricSeconds": 840
+  },
+  "2026-07-22": {
+    "gasSeconds": 540
+  },
+  "2026-07-23": {
+    "gasSeconds": 1380
+  },
+  "2026-07-24": {
+    "gasSeconds": 420
+  },
+  "2026-07-25": {
+    "gasSeconds": 600
+  },
+  "2026-07-26": {
+    "gasSeconds": 360
+  },
+  "2026-07-27": {
+    "gasSeconds": 1200,
+    "electricSeconds": 60
+  },
+  "2026-07-28": {
+    "gasSeconds": 240
+  },
+  "2026-07-29": {
+    "gasSeconds": 600,
+    "electricSeconds": 240
+  },
+  "2026-07-30": {
+    "gasSeconds": 2100,
+    "electricSeconds": 420
+  },
+  "2026-07-31": {
+    "gasSeconds": 120
+  },
+  "2026-08-01": {
+    "gasSeconds": 300,
+    "electricSeconds": 180
+  },
+  "2026-08-02": {
+    "gasSeconds": 300,
+    "electricSeconds": 120
+  },
+  "2026-08-03": {
+    "gasSeconds": 540
+  },
+  "2026-08-04": {
+    "gasSeconds": 120,
+    "electricSeconds": 780
+  },
+  "2026-08-05": {
+    "gasSeconds": 660,
+    "electricSeconds": 660
+  },
+  "2026-08-06": {
+    "gasSeconds": 900
+  },
+  "2026-08-07": {
+    "gasSeconds": 180,
+    "electricSeconds": 1200
+  },
+  "2026-08-08": {
+    "gasSeconds": 2100
+  },
+  "2026-08-09": {
+    "gasSeconds": 2400
+  },
+  "2026-08-10": {
+    "gasSeconds": 180,
+    "electricSeconds": 1020
+  },
+  "2026-08-11": {
+    "gasSeconds": 60,
+    "electricSeconds": 1080
+  },
+  "2026-08-12": {
+    "gasSeconds": 660
+  },
+  "2026-08-13": {
+    "gasSeconds": 420
+  },
+  "2026-08-15": {
+    "gasSeconds": 1380
+  },
+  "2026-08-16": {
+    "gasSeconds": 1020,
+    "electricSeconds": 180
+  },
+  "2026-08-17": {
+    "gasSeconds": 1200,
+    "electricSeconds": 360
+  },
+  "2026-08-18": {
+    "gasSeconds": 1800
+  },
+  "2026-08-19": {
+    "gasSeconds": 1680
+  },
+  "2026-08-20": {
+    "gasSeconds": 1620,
+    "electricSeconds": 60
+  },
+  "2026-08-21": {
+    "gasSeconds": 1680
+  },
+  "2026-08-22": {
+    "gasSeconds": 1560
+  },
+  "2026-08-24": {
+    "gasSeconds": 120
+  },
+  "2026-08-25": {
+    "gasSeconds": 1680,
+    "electricSeconds": 720
+  },
+  "2026-08-26": {
+    "gasSeconds": 1260
+  },
+  "2026-08-27": {
+    "gasSeconds": 1020,
+    "electricSeconds": 300
+  },
+  "2026-08-28": {
+    "gasSeconds": 1080,
+    "electricSeconds": 720
+  },
+  "2026-08-29": {
+    "gasSeconds": 1620,
+    "electricSeconds": 180
+  },
+  "2026-08-31": {
+    "gasSeconds": 420
+  },
+  "2026-09-01": {
+    "gasSeconds": 120,
+    "electricSeconds": 300
+  },
+  "2026-09-02": {
+    "gasSeconds": 1320,
+    "electricSeconds": 900
+  },
+  "2026-09-03": {
+    "gasSeconds": 1860
+  },
+  "2026-09-04": {
+    "gasSeconds": 180,
+    "electricSeconds": 120
+  },
+  "2026-09-05": {
+    "gasSeconds": 360,
+    "electricSeconds": 120
+  },
+  "2026-09-06": {
+    "gasSeconds": 1800,
+    "electricSeconds": 840
+  },
+  "2026-09-07": {
+    "gasSeconds": 1380
+  },
+  "2026-09-08": {
+    "gasSeconds": 240,
+    "electricSeconds": 60
+  },
+  "2026-09-09": {
+    "gasSeconds": 420
+  },
+  "2026-09-10": {
+    "gasSeconds": 240,
+    "electricSeconds": 1140
+  },
+  "2026-09-11": {
+    "gasSeconds": 2160,
+    "electricSeconds": 540
+  },
+  "2026-09-12": {
+    "gasSeconds": 2760,
+    "electricSeconds": 1020
+  },
+  "2026-09-13": {
+    "gasSeconds": 1020,
+    "electricSeconds": 60
+  },
+  "2026-09-14": {
+    "gasSeconds": 360,
+    "electricSeconds": 780
+  },
+  "2026-09-15": {
+    "gasSeconds": 780,
+    "electricSeconds": 180
+  },
+  "2026-09-16": {
+    "gasSeconds": 1020
+  },
+  "2026-09-17": {
+    "gasSeconds": 900,
+    "electricSeconds": 540
+  },
+  "2026-09-18": {
+    "gasSeconds": 1200,
+    "electricSeconds": 60
+  },
+  "2026-09-19": {
+    "gasSeconds": 1680,
+    "electricSeconds": 300
+  },
+  "2026-09-20": {
+    "gasSeconds": 420,
+    "electricSeconds": 1020
+  },
+  "2026-09-21": {
+    "gasSeconds": 1020,
+    "electricSeconds": 840
+  },
+  "2026-09-23": {
+    "gasSeconds": 780,
+    "electricSeconds": 120
+  },
+  "2026-09-24": {
+    "gasSeconds": 1680,
+    "electricSeconds": 960
+  },
+  "2026-09-25": {
+    "gasSeconds": 1500,
+    "electricSeconds": 60
+  },
+  "2026-09-26": {
+    "gasSeconds": 2520
+  },
+  "2026-09-27": {
+    "gasSeconds": 2220,
+    "electricSeconds": 60
+  },
+  "2026-09-28": {
+    "gasSeconds": 1440
+  },
+  "2026-09-29": {
+    "gasSeconds": 1680
+  },
+  "2026-09-30": {
+    "gasSeconds": 1320
+  },
+  "2026-10-01": {
+    "gasSeconds": 600
+  },
+  "2026-10-02": {
+    "gasSeconds": 2640
+  },
+  "2026-10-03": {
+    "gasSeconds": 2700,
+    "electricSeconds": 780
+  },
+  "2026-10-04": {
+    "gasSeconds": 1740
+  },
+  "2026-10-05": {
+    "gasSeconds": 3840
+  },
+  "2026-10-06": {
+    "gasSeconds": 1080
+  },
+  "2026-10-07": {
+    "gasSeconds": 360,
+    "electricSeconds": 840
+  },
+  "2026-10-08": {
+    "gasSeconds": 3600,
+    "electricSeconds": 180
+  },
+  "2026-10-09": {
+    "gasSeconds": 3960,
+    "electricSeconds": 480
+  },
+  "2026-10-10": {
+    "gasSeconds": 4740,
+    "electricSeconds": 1800
+  },
+  "2026-10-11": {
+    "gasSeconds": 3960
+  },
+  "2026-10-13": {
+    "gasSeconds": 1860
+  },
+  "2026-10-14": {
+    "gasSeconds": 2820
+  },
+  "2026-10-16": {
+    "gasSeconds": 1500
+  },
+  "2026-10-17": {
+    "gasSeconds": 1440
+  },
+  "2026-10-18": {
+    "gasSeconds": 4380,
+    "electricSeconds": 840
+  },
+  "2026-10-19": {
+    "gasSeconds": 3900,
+    "electricSeconds": 2340
+  },
+  "2026-10-20": {
+    "gasSeconds": 3540
+  },
+  "2026-10-21": {
+    "gasSeconds": 3960,
+    "electricSeconds": 1800
+  },
+  "2026-10-22": {
+    "gasSeconds": 2160
+  },
+  "2026-10-23": {
+    "gasSeconds": 900,
+    "electricSeconds": 1620
+  },
+  "2026-10-24": {
+    "gasSeconds": 6120,
+    "electricSeconds": 2280
+  },
+  "2026-10-26": {
+    "gasSeconds": 1620
+  },
+  "2026-10-27": {
+    "gasSeconds": 4500
+  },
+  "2026-10-29": {
+    "gasSeconds": 2340,
+    "electricSeconds": 1080
+  },
+  "2026-10-30": {
+    "gasSeconds": 2160,
+    "electricSeconds": 420
+  },
+  "2026-11-01": {
+    "gasSeconds": 7620,
+    "electricSeconds": 1200
+  },
+  "2026-11-02": {
+    "gasSeconds": 2280
+  },
+  "2026-11-04": {
+    "gasSeconds": 3840,
+    "electricSeconds": 600
+  },
+  "2026-11-05": {
+    "gasSeconds": 3480,
+    "electricSeconds": 3780
+  },
+  "2026-11-06": {
+    "gasSeconds": 5880,
+    "electricSeconds": 780
+  },
+  "2026-11-07": {
+    "gasSeconds": 1500,
+    "electricSeconds": 3240
+  },
+  "2026-11-08": {
+    "gasSeconds": 9300
+  },
+  "2026-11-09": {
+    "gasSeconds": 300,
+    "electricSeconds": 60
+  },
+  "2026-11-10": {
+    "gasSeconds": 2460
+  },
+  "2026-11-12": {
+    "gasSeconds": 1020
+  },
+  "2026-11-13": {
+    "gasSeconds": 5340,
+    "electricSeconds": 3540
+  },
+  "2026-11-14": {
+    "gasSeconds": 1980
+  },
+  "2026-11-16": {
+    "gasSeconds": 7140,
+    "electricSeconds": 1740
+  },
+  "2026-11-17": {
+    "gasSeconds": 3240
+  },
+  "2026-11-18": {
+    "gasSeconds": 300,
+    "electricSeconds": 2820
+  },
+  "2026-11-19": {
+    "gasSeconds": 7440,
+    "electricSeconds": 3600
+  },
+  "2026-11-20": {
+    "gasSeconds": 5820
+  },
+  "2026-11-22": {
+    "gasSeconds": 2700,
+    "electricSeconds": 2760
+  },
+  "2026-11-23": {
+    "gasSeconds": 6720,
+    "electricSeconds": 3480
+  },
+  "2026-11-24": {
+    "gasSeconds": 2100
+  },
+  "2026-11-25": {
+    "gasSeconds": 2400
+  },
+  "2026-11-28": {
+    "gasSeconds": 8520,
+    "electricSeconds": 1380
+  },
+  "2026-11-29": {
+    "gasSeconds": 3420
+  },
+  "2026-11-30": {
+    "gasSeconds": 3420,
+    "electricSeconds": 960
+  },
+  "2026-12-01": {
+    "gasSeconds": 4980,
+    "electricSeconds": 960
+  },
+  "2026-12-02": {
+    "gasSeconds": 2340,
+    "electricSeconds": 720
+  }
+}

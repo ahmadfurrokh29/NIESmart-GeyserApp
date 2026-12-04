@@ -24,6 +24,11 @@ import { getIconName } from '../../constants/iconMappings';
 import { theme } from '../../constants/theme';
 import { scheduleService } from '../../services/scheduleService';
 import { TodayUsageCard } from '../../components/TodayUsageCard';
+import { parseTemperature } from '../../functions/src/tempAlertLogic';
+import { permissionsSetupNeeded } from '../../services/permissionsSetup';
+
+// Open the permissions screen at most once per app start.
+let permissionsChecked = false;
 
 // Quick Actions List
 const quickActions = [
@@ -35,16 +40,6 @@ const quickActions = [
 
 const screenWidth = Dimensions.get('window').width;
 
-/**
- * Turns the ESP32's current_Temp (a string like "42" or "42.5") into a whole
- * number, or null when it is missing or impossible. A disconnected DS18B20
- * sensor reports -127 °C, and broken readings can be far too high.
- */
-function parseTemperature(value: unknown): number | null {
-  const n = typeof value === 'number' ? value : parseFloat(String(value ?? ''));
-  if (!Number.isFinite(n) || n < -20 || n > 150) return null;
-  return Math.round(n);
-}
 
 // Image chooser based on temperature
 function getTemperatureImage(temp: number) {
@@ -132,6 +127,17 @@ export default function Index() {
     return `${diffInDays} days ago`;
   };
 
+  // First start (or something important still off): ask for the permissions.
+  useEffect(() => {
+    if (permissionsChecked) return;
+    permissionsChecked = true;
+    permissionsSetupNeeded()
+      .then((needed) => {
+        if (needed) router.push('/permissions');
+      })
+      .catch(() => undefined);
+  }, [router]);
+
   // Update last updated time every minute
   useEffect(() => {
     const interval = setInterval(() => {
@@ -165,12 +171,6 @@ export default function Index() {
             </View>
           </View>
           <View style={styles.headerActions}>
-            <Pressable
-              style={styles.notificationButton}
-              onPress={() => router.push("/notifications")}
-            >
-              <MaterialCommunityIcons name="bell-outline" size={24} color={theme.colors.textSecondary} />
-            </Pressable>
             <Pressable onPress={() => router.push("/settings/profile")}>
               <ProfileAvatar name={user?.displayName || "User"} size={40} showBorder={true} />
             </Pressable>
@@ -256,14 +256,6 @@ export default function Index() {
 
               <Text style={styles.lastUpdated}>Last Updated: {getTimeAgo(lastUpdated)}</Text>
 
-              {currentTemp !== null && currentTemp > 70 && (
-                <View style={styles.alertContainer}>
-                  <MaterialCommunityIcons name="alert" size={16} color={theme.colors.warning} />
-                  <Text style={styles.alertText}>
-                    High temperature detected!
-                  </Text>
-                </View>
-              )}
             </View>
           </ImageBackground>
         </View>
@@ -364,9 +356,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
   },
-  notificationButton: {
-    padding: theme.spacing.sm,
-  },
   metricsRow: {
     flexDirection: 'row',
     paddingHorizontal: theme.spacing.lg,
@@ -437,21 +426,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: theme.colors.textSecondary,
     textAlign: 'center',
-  },
-  alertContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(251, 146, 60, 0.9)',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    borderRadius: theme.borderRadius.md,
-    gap: theme.spacing.xs,
-    marginTop: theme.spacing.sm,
-  },
-  alertText: {
-    fontSize: 12,
-    color: theme.colors.text,
-    fontWeight: '500',
   },
   efficiencyCard: {
     marginHorizontal: theme.spacing.lg,

@@ -15,7 +15,6 @@ export default function QuickActionRedirect() {
       geyser_management: "/geyser-management",
       settings: "/settings",
       scheduling: "/settings/scheduling",
-      notifications: "/settings/notifications",
     };
 
     const target = routeMap[id as string];

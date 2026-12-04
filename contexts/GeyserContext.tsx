@@ -5,10 +5,13 @@ import {
     update
 } from 'firebase/database';
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { NoInternetPopup } from '../components/NoInternetPopup';
 import { database } from '../config/firebase';
 import { startLocalScheduler, stopLocalScheduler } from '../services/localScheduler';
+import { startTempAlertMonitor, stopTempAlertMonitor } from '../services/tempAlertMonitor';
 import { startUsageTracker, stopUsageTracker } from '../services/usageTracker';
+import { showGeyserAddedOnce } from '../services/welcomeNotification';
 import { scheduleService } from '../services/scheduleService';
 import { useAuth } from './AuthContext';
 
@@ -101,20 +104,20 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Helper function to normalize mode case - now accepts both formats
   const normalizeMode = (mode: string): 'electric' | 'gas' | 'hybrid' => {
     if (!mode) return 'electric';
-    
+
     // Handle both capitalized and lowercase formats
     const modeLower = mode.toLowerCase();
-    
+
     // Check lowercase first
     if (modeLower === 'electric' || modeLower === 'gas' || modeLower === 'hybrid') {
       return modeLower;
     }
-    
+
     // Check exact matches for any case variations
     if (mode === 'Electric' || mode === 'ELECTRIC' || mode === 'electric') return 'electric';
     if (mode === 'Gas' || mode === 'GAS' || mode === 'gas') return 'gas';
     if (mode === 'Hybrid' || mode === 'HYBRID' || mode === 'hybrid') return 'hybrid';
-    
+
     // Default fallback
     console.warn('GeyserContext - Unknown mode format:', mode, 'falling back to electric');
     return 'electric';
@@ -123,10 +126,10 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Function to ensure database mode is normalized
   const ensureDatabaseModeNormalized = async (deviceId: string, currentMode: string) => {
     const normalizedMode = normalizeMode(currentMode);
-    
+
     // Only normalize if there's a real case sensitivity issue (invalid format)
     // Accept both 'Gas' and 'gas' formats as valid
-    if (currentMode !== normalizedMode && 
+    if (currentMode !== normalizedMode &&
         !['Electric', 'Gas', 'Hybrid', 'electric', 'gas', 'hybrid'].includes(currentMode)) {
       console.log('GeyserContext - Normalizing database mode from', currentMode, 'to', normalizedMode);
       const deviceRef = ref(database, `DEVICES/${deviceId}`);
@@ -146,10 +149,10 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Subscribe to device data
   useEffect(() => {
-         console.log('GeyserContext - User state changed:', { 
-       user: !!user, 
+         console.log('GeyserContext - User state changed:', {
+       user: !!user,
        claimedDeviceId: user?.claimedDeviceId,
-       deviceId: user?.deviceId 
+       deviceId: user?.deviceId
      });
 
     if (!user) {
@@ -164,7 +167,7 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // Listen to device data if user has claimed device
     const claimedDeviceId = user.claimedDeviceId || user.deviceId;
     console.log('GeyserContext - Claimed device ID:', claimedDeviceId);
-    
+
     // Keep this device's schedules in sync with Firebase (cloud scheduling).
     if (claimedDeviceId) {
       // TEST MODE: run the schedules from this phone (does nothing in 'cloud' mode).
@@ -176,9 +179,18 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       );
       // Count today's gas / electric heating time (Heat_source from the hardware).
       startUsageTracker(claimedDeviceId);
+      // High Temperature Warning (above 100 °C), also with the app closed in our APK.
+      startTempAlertMonitor(claimedDeviceId);
+      // "Geyser Added Successfully": once per account (waits for the notification permission).
+      showGeyserAddedOnce();
+      const appStateSub = AppState.addEventListener('change', (state) => {
+        if (state === 'active') showGeyserAddedOnce();
+      });
+      unsubscribers.push(() => appStateSub.remove());
     } else {
       scheduleService.stop();
       stopUsageTracker();
+      stopTempAlertMonitor();
     }
 
     if (claimedDeviceId) {
@@ -186,25 +198,25 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const deviceUnsubscribe = onValue(deviceRef, (snapshot) => {
         const deviceData = snapshot.exists() ? snapshot.val() : null;
         console.log('GeyserContext - Device data updated:', deviceData);
-        
+
         if (deviceData) {
           // Normalize the mode from database to handle case sensitivity
           const normalizedMode = normalizeMode(deviceData.mode);
           console.log('GeyserContext - Mode from database:', deviceData.mode, 'Normalized to:', normalizedMode);
-          
+
           // Only update database if there's a real case sensitivity issue that causes problems
           // Accept both 'Gas' and 'gas' formats without forcing normalization
-          if (deviceData.mode !== normalizedMode && 
+          if (deviceData.mode !== normalizedMode &&
               !['Electric', 'Gas', 'Hybrid', 'electric', 'gas', 'hybrid'].includes(deviceData.mode)) {
             console.log('GeyserContext - Detected invalid mode format, normalizing database mode');
             console.log('GeyserContext - Original mode:', deviceData.mode, 'Normalized mode:', normalizedMode);
             ensureDatabaseModeNormalized(claimedDeviceId, deviceData.mode);
           }
-          
+
           // Check if this is a recent user change (within 3 seconds)
           const now = Date.now();
           const timeSinceLastUserChange = now - lastUserModeChange;
-          
+
           if (timeSinceLastUserChange < 3000) { // 3 seconds
             // This is likely a user change, update the selected mode
             console.log('GeyserContext - Recent user change detected, updating mode to:', normalizedMode);
@@ -214,19 +226,19 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             console.log('GeyserContext - ESP32 change detected, updating mode to:', normalizedMode);
             setUserSelectedMode(normalizedMode);
           }
-          
+
           // Update device data with normalized mode for consistent app behavior
           const normalizedDeviceData = {
             ...deviceData,
             mode: normalizedMode
           };
           setDevice(normalizedDeviceData);
-          
+
           console.log('GeyserContext - Device state updated with normalized mode:', normalizedDeviceData);
         } else {
           setDevice(null);
         }
-        
+
         setLoading(false);
       });
       // onValue returns its own unsubscribe function. (Passing it to off() did
@@ -284,10 +296,10 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     console.log('GeyserContext - updateDeviceMode called with:', mode);
     requireOnline();
-    
+
     // Update user's selected mode immediately for UI responsiveness
     setUserSelectedMode(mode);
-    
+
     // Track the time of this user change
     setLastUserModeChange(Date.now());
 
@@ -306,21 +318,21 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       throw new Error('User not authenticated');
     }
 
-    // Since we simplified the structure, device name customization 
+    // Since we simplified the structure, device name customization
     // would need to be handled differently or removed
     throw new Error('Device name customization not available in simplified structure');
   };
 
   const claimDevice = async (deviceId: string, deviceName: string): Promise<void> => {
     console.log('GeyserContext - claimDevice called with:', { deviceId, deviceName });
-    
+
     if (!user) throw new Error('User not authenticated');
 
     // Get the Firebase Auth UID
     const { auth } = await import('../config/firebase');
     const firebaseUser = auth.currentUser;
     if (!firebaseUser) throw new Error('Firebase user not found');
-    
+
     const userId = firebaseUser.uid;
     console.log('GeyserContext - claimDevice using userId:', userId);
 
@@ -368,7 +380,7 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const { auth } = await import('../config/firebase');
     const firebaseUser = auth.currentUser;
     if (!firebaseUser) throw new Error('Firebase user not found');
-    
+
     const userId = firebaseUser.uid;
 
     const claimedDeviceId = user.claimedDeviceId || user.deviceId;
@@ -376,6 +388,7 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     // Stop counting first, so no new usage is written after it is removed.
     stopUsageTracker();
+    stopTempAlertMonitor();
 
     // Unlink both sides and stop any running schedule, in one atomic update.
     await update(ref(database), {
@@ -425,21 +438,21 @@ export const GeyserProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       console.log('GeyserContext - No device claimed, cannot check case sensitivity');
       return false;
     }
-    
+
     try {
       const deviceRef = ref(database, `DEVICES/${claimedDeviceId}`);
       const deviceSnapshot = await get(deviceRef);
       if (deviceSnapshot.exists()) {
         const currentMode = deviceSnapshot.val().mode;
         const normalizedMode = normalizeMode(currentMode);
-        
+
         console.log('GeyserContext - Checking case sensitivity for device:', claimedDeviceId);
         console.log('GeyserContext - Current database mode:', currentMode);
         console.log('GeyserContext - Normalized mode:', normalizedMode);
-        
+
         // Only fix if there's a real case sensitivity issue (invalid format)
         // Accept both 'Gas' and 'gas' formats as valid
-        if (currentMode !== normalizedMode && 
+        if (currentMode !== normalizedMode &&
             !['Electric', 'Gas', 'Hybrid', 'electric', 'gas', 'hybrid'].includes(currentMode)) {
           console.log('GeyserContext - Case sensitivity issue detected:', currentMode, '->', normalizedMode);
           await update(deviceRef, { mode: normalizedMode });
